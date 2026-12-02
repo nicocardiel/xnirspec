@@ -5,6 +5,14 @@
 !   0        -> SLEEFITS, 3D cube: collapse the whole cube
 !   2        -> SLEEFITS, 3D cube: read slice 2
 !   -1, 2, 3 -> SLEEFITS, 3D cube: collapse slices 2 to 3
+!   -2, <empty> -> SLEEFITS, 3D cube: RSS image (no wavelength calibration,
+!               oversampling_slice_width=1 by default)
+!   -3, 2, 3 -> SLEEFITS, 3D cube: RSS image with slices along NAXIS1,
+!               oversampling_slice_width=2 rejected (NAXIS2=3), then 3
+!   -2, 2    -> SLEEFITS, 3D cube: RSS image, oversampling_slice_width=2
+!   -2, <empty> -> SLEEFITS, 3D cube with wavelength calibration along
+!               NAXIS3 (CD3_3): RSS image
+!   -2, <empty> -> idem, with IROTATE=180
 !   (none)   -> SLEEFITS, single HDU with EXTEND=T: no question is asked
 !   -1, 2, 0, 1 -> SLEEFITS, file with extensions (numbered from 0): list
 !               the HDUs, table HDU 2 rejected, empty primary HDU 0
@@ -37,12 +45,13 @@
         INTEGER IUNIT
         PARAMETER (IUNIT=90)          !SLEEFITS and SESCRFITS use 80, 82, 83
         CHARACTER*(*) FILE_CUBE,FILE_MEF,FILE_HDR,FILE_OUT,FILE_EXT1
-        CHARACTER*(*) FILE_CMP
+        CHARACTER*(*) FILE_CMP,FILE_CUBEW
         CHARACTER*(*) FILE_HDRW,FILE_OUTW
         PARAMETER (FILE_CUBE='tmp_fitsio_cube.fits')
         PARAMETER (FILE_MEF='tmp_fitsio_mef.fits')
         PARAMETER (FILE_EXT1='tmp_fitsio_extend1.fits')
         PARAMETER (FILE_CMP='tmp_fitsio_compressed.fits')
+        PARAMETER (FILE_CUBEW='tmp_fitsio_cube_wcs.fits')
         PARAMETER (FILE_HDR='tmp_fitsio_hdrtemplate.fits')
         PARAMETER (FILE_OUT='tmp_fitsio_withhdr.fits')
         PARAMETER (FILE_HDRW='tmp_fitsio_hdrtemplate_wcs.fits')
@@ -61,11 +70,19 @@
         CHARACTER*80 RECORD
         CHARACTER*20 CVAL
         REAL RVAL
+        LOGICAL LOK,LOKROT
+! wavelength calibration along NAXIS3 of the cube FILE_CUBEW
+        REAL CRPIX3,CRVAL3,CD3_3
+        PARAMETER (CRPIX3=1.0,CRVAL3=1.9344E-6,CD3_3=2.85E-10)
 ! global variables (COMMONs) shared with SLEEFITS and SESCRFITS
         INTEGER NAXIS(2,NMAXBUFF)
         LOGICAL LWAVECAL(NMAXBUFF)
         COMMON/BLKNAXIS/NAXIS
+        REAL CRPIX1(NMAXBUFF),CRVAL1(NMAXBUFF),CDELT1(NMAXBUFF)
+        CHARACTER*20 CTYPE1(NMAXBUFF),CUNIT1(NMAXBUFF)
+        COMMON/BLKWAVECAL1/CRPIX1,CRVAL1,CDELT1
         COMMON/BLKWAVECAL2/LWAVECAL
+        COMMON/BLKWAVECAL3/CTYPE1,CUNIT1
 !------------------------------------------------------------------------------
         CALL Initialize_Dynamic_Array_IMAGEN
         CALL Initialize_Dynamic_Array_IMAGEN_
@@ -101,6 +118,95 @@
         CALL SLEEFITS(FILE_CUBE,.FALSE.,0,1,.FALSE.,0)    !answers: -1, 2, 3
         CALL CHECK_TRUE('cube slices 2 to 3 collapsed (sum)', &
          ALL(IMAGEN(1:NX1,1:NX2,1).EQ.2.0*F+5000.0))
+! RSS image: RSS(K,(J-1)*NX2+I) = CUBE(J,I,K)
+        CALL SLEEFITS(FILE_CUBE,.FALSE.,0,9,.FALSE.,0)  !answers: -2, <empty>
+        CALL CHECK_INT('RSS NAXIS1',NAXIS(1,9),NX3)
+        CALL CHECK_INT('RSS NAXIS2',NAXIS(2,9),NX1*NX2)
+        LOK=.TRUE.
+        DO K=1,NX3
+          DO I=1,NX2
+            DO J=1,NX1
+              LOK=LOK.AND.(IMAGEN(K,(J-1)*NX2+I,9).EQ.CUBE(J,I,K))
+            END DO
+          END DO
+        END DO
+        CALL CHECK_TRUE('RSS pixel values',LOK)
+        CALL CHECK_TRUE('RSS without wavelength calibration', &
+         .NOT.LWAVECAL(9))
+! RSS image with slices along NAXIS1 and oversampling_slice_width=3 (=NX2):
+! a single slice, RSS(K,J) = sum over I of CUBE(J,I,K)
+        CALL SLEEFITS(FILE_CUBE,.FALSE.,0,12,.FALSE.,0)    !answers: -3, 2, 3
+        CALL CHECK_INT('RSS (slices along NAXIS1) NAXIS1',NAXIS(1,12),NX3)
+        CALL CHECK_INT('RSS (slices along NAXIS1) NAXIS2',NAXIS(2,12),NX1)
+        LOK=.TRUE.
+        DO K=1,NX3
+          DO J=1,NX1
+            LOK=LOK.AND.(IMAGEN(K,J,12).EQ.SUM(CUBE(J,1:NX2,K)))
+          END DO
+        END DO
+        CALL CHECK_TRUE('RSS (slices along NAXIS1) pixel values',LOK)
+! RSS image with slices along NAXIS2 and oversampling_slice_width=2: slice
+! JS contains columns 2*JS-1 and 2*JS, RSS(K,(JS-1)*NX2+I) is their sum
+        CALL SLEEFITS(FILE_CUBE,.FALSE.,0,9,.FALSE.,0)        !answers: -2, 2
+        CALL CHECK_INT('RSS (oversampling 2) NAXIS1',NAXIS(1,9),NX3)
+        CALL CHECK_INT('RSS (oversampling 2) NAXIS2',NAXIS(2,9),NX1*NX2/2)
+        LOK=.TRUE.
+        DO K=1,NX3
+          DO I=1,NX2
+            DO J=1,NX1/2
+              LOK=LOK.AND.(IMAGEN(K,(J-1)*NX2+I,9).EQ. &
+               CUBE(2*J-1,I,K)+CUBE(2*J,I,K))
+            END DO
+          END DO
+        END DO
+        CALL CHECK_TRUE('RSS (oversampling 2) pixel values',LOK)
+! cube with celestial WCS along NAXIS1 and NAXIS2 and a linear wavelength
+! calibration along NAXIS3 given by CD3_3 (no CDELT3), as in FRIDA cubes
+        ISTATUS=0
+        NAXES=(/NX1,NX2,NX3/)
+        CALL FTINIT(IUNIT,'!'//FILE_CUBEW,1,ISTATUS)
+        CALL FTPHPR(IUNIT,.TRUE.,-32,3,NAXES,0,1,.FALSE.,ISTATUS)
+        CALL FTPKYS(IUNIT,'CTYPE1','RA---TAN','axis type',ISTATUS)
+        CALL FTPKYS(IUNIT,'CTYPE2','DEC--TAN','axis type',ISTATUS)
+        CALL FTPKYS(IUNIT,'CTYPE3','WAVE','axis type',ISTATUS)
+        CALL FTPKYS(IUNIT,'CUNIT3','m','units',ISTATUS)
+        CALL FTPKYE(IUNIT,'CRPIX3',CRPIX3,7,'reference pixel',ISTATUS)
+        CALL FTPKYE(IUNIT,'CRVAL3',CRVAL3,7,'value at CRPIX3',ISTATUS)
+        CALL FTPKYE(IUNIT,'CD3_3',CD3_3,7,'increment',ISTATUS)
+        CALL FTPPRE(IUNIT,1,1,NX1*NX2*NX3,CUBE,ISTATUS)
+        CALL FTCLOS(IUNIT,ISTATUS)
+        CALL CHECK_INT('CFITSIO status writing cube with WCS',ISTATUS,0)
+!
+        CALL SLEEFITS(FILE_CUBEW,.FALSE.,0,10,.FALSE.,0) !answers: -2, <empty>
+        CALL CHECK_TRUE('RSS wavelength calibrated',LWAVECAL(10))
+        CALL CHECK_REAL('RSS CRPIX1',CRPIX1(10),CRPIX3,1.E-6,0.0)
+        CALL CHECK_REAL('RSS CRVAL1',CRVAL1(10),CRVAL3,1.E-6,0.0)
+        CALL CHECK_REAL('RSS CDELT1',CDELT1(10),CD3_3,1.E-6,0.0)
+        CALL CHECK_STR('RSS CTYPE1',CTYPE1(10),'WAVE')
+        CALL CHECK_STR('RSS CUNIT1',CUNIT1(10),'m')
+! the same cube with IROTATE=180: X and Y reversed, CRPIX1 -> NX3-CRPIX3+1
+! and CDELT1 -> -CD3_3
+! answers: -2, <empty>
+        CALL SLEEFITS(FILE_CUBEW,.FALSE.,180,11,.FALSE.,0)
+        LOK=.TRUE.
+        LOKROT=.TRUE.
+        DO K=1,NX3
+          DO I=1,NX2
+            DO J=1,NX1
+              LOK=LOK.AND.(IMAGEN(K,(J-1)*NX2+I,10).EQ.CUBE(J,I,K))
+              LOKROT=LOKROT.AND.(IMAGEN(NX3-K+1,NX1*NX2-((J-1)*NX2+I)+1,11) &
+               .EQ.CUBE(J,I,K))
+            END DO
+          END DO
+        END DO
+        CALL CHECK_TRUE('RSS with WCS: pixel values',LOK)
+        CALL CHECK_TRUE('RSS with IROTATE=180: pixel values',LOKROT)
+        CALL CHECK_TRUE('RSS with IROTATE=180: wavelength calibrated', &
+         LWAVECAL(11))
+        CALL CHECK_REAL('RSS with IROTATE=180: CRPIX1',CRPIX1(11), &
+         REAL(NX3)-CRPIX3+1.0,1.E-6,0.0)
+        CALL CHECK_REAL('RSS with IROTATE=180: CDELT1',CDELT1(11), &
+         -CD3_3,1.E-6,0.0)
 !------------------------------------------------------------------------------
 ! single HDU with EXTEND=T: the extension number is not asked
         ISTATUS=0
@@ -255,6 +361,7 @@
         CALL DELETE_FILE(FILE_MEF)
         CALL DELETE_FILE(FILE_EXT1)
         CALL DELETE_FILE(FILE_CMP)
+        CALL DELETE_FILE(FILE_CUBEW)
         CALL DELETE_FILE(FILE_HDR)
         CALL DELETE_FILE(FILE_OUT)
         CALL DELETE_FILE(FILE_HDRW)

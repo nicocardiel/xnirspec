@@ -18,6 +18,25 @@
 ! HDU with 1 <= NAXIS <= 3; the answer -1 prints a list of the HDUs (see
 ! FITSINFO) and asks again, and HDUs that are not such images are rejected.
 !
+! 3D data cubes: the user can collapse the cube along NAXIS3 (whole cube or
+! range of planes), read a single plane, or convert the cube into a 2D RSS
+! (raw stacked slices) image, useful for IFU data: NAXIS3 (spectral axis)
+! becomes the X axis, and the slices are stacked along Y, the first one at
+! the bottom (1-based indices J, I, K along NAXIS1, NAXIS2, NAXIS3). Each
+! slice may span N consecutive pixels across it (oversampling_slice_width,
+! asked to the user, default 1; N=2 for FRIDA), which must divide the cube
+! dimension across the slices; these N pixels are added:
+! - option -2, slices parallel to NAXIS2 (e.g. FRIDA): slice JS contains the
+!   columns J=(JS-1)*N+1,...,JS*N, and
+!   RSS(K,(JS-1)*NAXIS2+I) = sum over those J of CUBE(J,I,K);
+! - option -3, slices parallel to NAXIS1: slice IS contains the rows
+!   I=(IS-1)*N+1,...,IS*N, and
+!   RSS(K,(IS-1)*NAXIS1+J) = sum over those I of CUBE(J,I,K).
+! The RSS image has NAXIS3 x (NAXIS1*NAXIS2/N) pixels, and its wavelength
+! calibration is read from the axis-3 keywords (CRPIX3, CRVAL3, CDELT3 or
+! CD3_3, CTYPE3, CUNIT3). A null pixel contributes 0 to the sum, and the
+! RSS pixel is flagged as null.
+!
 ! Wavelength calibration of FITS files (CRPIX1, CRVAL1, CDELT1, with
 ! CTYPE1 and CUNIT1) is read with FITSWAVECAL, and it is only accepted when
 ! CTYPE1 is a linear wavelength axis and CDELT1 (or CD1_1) is not zero;
@@ -77,6 +96,11 @@
         INTEGER NAXES
         INTEGER NAXIS_(3)                                  !OJO: el limite es 3
         INTEGER NAXIS3FIXED1,NAXIS3FIXED2
+        INTEGER NC1,NC2,NC3                   !dimensions of a cube read as RSS
+        INTEGER IY                                       !row of the RSS image
+        INTEGER NOVER                           !oversampling_slice_width (RSS)
+        INTEGER NACROSS          !cube pixels across the slices (NC1 or NC2)
+        INTEGER IAXISWAVE                    !axis with wavelength calibration
         INTEGER NANYNULLS
         REAL FROW(NXYMAX)
         CHARACTER*20 EXTNAME
@@ -92,6 +116,8 @@
         LOGICAL L_EXPTIME(NMAXBUFF)
         LOGICAL LERROR
         LOGICAL LREDUCEME                  !.TRUE. if file has REDUCEME format
+        LOGICAL LRSS                 !.TRUE. if a cube is converted into RSS
+        LOGICAL LRSSX           !.TRUE. if the RSS slices are along NAXIS1
 !
 !delete COMMON/BLKIMAGEN1/IMAGEN             !imagen FITS leida en formato REAL
 !delete COMMON/BLKIMAGEN1_/IMAGEN_              !es global para ahorrar memoria
@@ -114,6 +140,8 @@
         LANYNULL=.FALSE.
         NANYNULLS=0
         LREDUCEME=.FALSE.
+        LRSS=.FALSE.
+        LRSSX=.FALSE.
 !------------------------------------------------------------------------------
 ! chequeamos si existe la imagen
         INQUIRE(FILE=FITSFILE,EXIST=LOGFILE)
@@ -314,8 +342,45 @@
           WRITE(*,101) '        0 : collapse whole 3D data cube'
           WRITE(*,101) '       -1 : collapse slice range'
           WRITE(*,101) ' <number> : read single slice <number>'
-          K=READILIM('Option','0',-1,NAXIS_(3))
-          IF(K.EQ.0)THEN
+          WRITE(*,101) '       -2 : convert to 2D RSS image (NAXIS3 along X, '// &
+           'NAXIS2 pixels of each NAXIS1 column stacked along Y)'
+          WRITE(*,101) '       -3 : convert to 2D RSS image (NAXIS3 along X, '// &
+           'NAXIS1 pixels of each NAXIS2 row stacked along Y)'
+          K=READILIM('Option','0',-3,NAXIS_(3))
+          IF((K.EQ.-2).OR.(K.EQ.-3))THEN
+! RSS image: the image dimensions become NAXIS3 x (NAXIS1*NAXIS2), so that
+! the size checks and the rotation below apply to the RSS image
+            LRSS=.TRUE.
+            LRSSX=(K.EQ.-3)
+            NC1=NAXIS_(1)
+            NC2=NAXIS_(2)
+            NC3=NAXIS_(3)
+! number of cube pixels across each slice: it must divide the cube
+! dimension perpendicular to the slices (NAXIS1 for -2, NAXIS2 for -3)
+            IF(LRSSX)THEN
+              NACROSS=NC2
+            ELSE
+              NACROSS=NC1
+            END IF
+20          NOVER=READILIM('oversampling_slice_width','1',1,NACROSS)
+            IF(MOD(NACROSS,NOVER).NE.0)THEN
+              WRITE(*,100) 'ERROR: oversampling_slice_width must divide '
+              IF(LRSSX)THEN
+                WRITE(*,100) 'NAXIS2 = '
+              ELSE
+                WRITE(*,100) 'NAXIS1 = '
+              END IF
+              WRITE(*,*) NACROSS
+              GOTO 20
+            END IF
+            NAXIS_(1)=NC3
+            NAXIS_(2)=(NC1*NC2)/NOVER
+            NAXIS_(3)=1
+            NAXIS3FIXED1=1
+            NAXIS3FIXED2=1
+            WRITE(*,100) 'RSS image: NAXIS1, NAXIS2 = '
+            WRITE(*,*) NAXIS_(1),NAXIS_(2)
+          ELSEIF(K.EQ.0)THEN
             NAXIS3FIXED1=1
             NAXIS3FIXED2=NAXIS_(3)
           ELSEIF(K.EQ.-1)THEN
@@ -405,9 +470,16 @@
 ! wavelength calibration (CTYPE1 must be a linear wavelength axis; see
 ! FITSWAVECAL); with LBOX9 the image is not stored in a buffer, and NEWBUFF
 ! may not be a valid buffer number
+! (for an RSS image the spectral axis is NAXIS3 of the cube)
         IF((NEWBUFF.GE.1).AND.(NEWBUFF.LE.NMAXBUFF))THEN
-          CALL FITSWAVECAL(IUNIT,LWAVECAL(NEWBUFF),CRPIX1(NEWBUFF), &
-           CRVAL1(NEWBUFF),CDELT1(NEWBUFF),CTYPE1(NEWBUFF),CUNIT1(NEWBUFF))
+          IF(LRSS)THEN
+            IAXISWAVE=3
+          ELSE
+            IAXISWAVE=1
+          END IF
+          CALL FITSWAVECAL(IUNIT,IAXISWAVE,LWAVECAL(NEWBUFF), &
+           CRPIX1(NEWBUFF),CRVAL1(NEWBUFF),CDELT1(NEWBUFF), &
+           CTYPE1(NEWBUFF),CUNIT1(NEWBUFF))
           IF(LWAVECAL(NEWBUFF))THEN
             WRITE(*,100) 'CFITSIO> CTYPE1 : '
             WRITE(*,101) TRIM(CTYPE1(NEWBUFF))
@@ -430,7 +502,41 @@
             LNULL_(J,I)=.FALSE.
           END DO
         END DO
-        IF((BITPIX.EQ.8).OR.(BITPIX.EQ.16))THEN
+        IF(LRSS.AND.((BITPIX.EQ.8).OR.(BITPIX.EQ.16).OR.(BITPIX.EQ.32).OR. &
+         (BITPIX.EQ.-32).OR.(BITPIX.EQ.-64)))THEN
+! RSS image from a data cube: each row I (NAXIS2) of plane K (NAXIS3) of the
+! cube is read as REAL (CFITSIO applies BSCALE and BZERO for any BITPIX),
+! and its pixel J (NAXIS1) is added to column K, row IY of the RSS image
+! (IMAGEN_ has been initialised to zero): (IS-1)*NC1+J, with the slice
+! IS=(I-1)/NOVER+1, for slices along NAXIS1 (option -3), and (JS-1)*NC2+I,
+! with JS=(J-1)/NOVER+1, for slices along NAXIS2 (option -2); integer
+! division
+          DO K=1,NC3
+            DO I=1,NC2
+              FIRSTPIX=(K-1)*(NC1*NC2)+(I-1)*NC1+1
+              CALL FTGPFE(IUNIT,1,FIRSTPIX,NC1,FROW(1),LROW(1),ANYNULL,ISTATUS)
+              IF(ANYNULL) LANYNULL=.TRUE.
+              DO J=1,NC1
+                IF(LRSSX)THEN
+                  IY=((I-1)/NOVER)*NC1+J
+                ELSE
+                  IY=((J-1)/NOVER)*NC2+I
+                END IF
+                IF(ANYNULL)THEN
+                  IF(LROW(J))THEN
+                    NANYNULLS=NANYNULLS+1
+                    IF(NANYNULLS.LT.10)THEN
+                      print*,j,i,k,frow(j)
+                    END IF
+                    FROW(J)=0.0
+                    LNULL_(K,IY)=.TRUE.
+                  END IF
+                END IF
+                IMAGEN_(K,IY)=IMAGEN_(K,IY)+FROW(J)
+              END DO
+            END DO
+          END DO
+        ELSEIF((BITPIX.EQ.8).OR.(BITPIX.EQ.16))THEN
           DO K=NAXIS3FIXED1,NAXIS3FIXED2
             DO I=1,NAXIS_(2)
               FIRSTPIX=(K-1)*(NAXIS_(1)*NAXIS_(2))+(I-1)*NAXIS_(1)+1
@@ -557,7 +663,7 @@
         IF(NANYNULLS.GT.0)THEN
           WRITE(*,100) 'Total number of ANYNULL pixels: '
           WRITE(*,*) NANYNULLS
-          IF(NAXES.EQ.3)THEN
+          IF((NAXES.EQ.3).AND.(.NOT.LRSS))THEN
             WRITE(*,101) 'WARNING: null values found!'
             WRITE(*,101) 'WARNING: spaxel values set to zero for all the slices'
             WRITE(*,100) 'Press <CR> to continue...'
