@@ -18,6 +18,15 @@
 ! HDU with 1 <= NAXIS <= 3; the answer -1 prints a list of the HDUs (see
 ! FITSINFO) and asks again, and HDUs that are not such images are rejected.
 !
+! Extension given in the file name: FITSFILE may be "file.fits[EXT]" (see
+! SPLITFITSEXT), where EXT is an extension number counted from 0 (primary
+! HDU) or an extension name (EXTNAME, compared ignoring case; also PRIMARY
+! for the primary HDU and COMPRESSED_IMAGE for a tile-compressed image
+! without EXTNAME, as in FITSINFO). That HDU is read without asking; the
+! program stops with an error if it does not exist or is not an image with
+! 1 <= NAXIS <= 3. The suffix is not interpreted if a file with the literal
+! name FITSFILE exists.
+!
 ! 3D data cubes: the user can collapse the cube along NAXIS3 (whole cube or
 ! range of planes), read a single plane, or convert the cube into a 2D RSS
 ! (raw stacked slices) image, useful for IFU data: NAXIS3 (spectral axis)
@@ -71,6 +80,7 @@
 ! funciones auxiliares
         INTEGER READILIM
         INTEGER TRUELEN
+        INTEGER SLEEFITS_FINDHDU
 ! variables globales (COMMONs)
 !delete REAL IMAGEN(NXMAX,NYMAX,NMAXBUFF)
 !delete REAL IMAGEN_(NXYMAX,NXYMAX)
@@ -118,6 +128,9 @@
         LOGICAL LREDUCEME                  !.TRUE. if file has REDUCEME format
         LOGICAL LRSS                 !.TRUE. if a cube is converted into RSS
         LOGICAL LRSSX           !.TRUE. if the RSS slices are along NAXIS1
+        LOGICAL LEXT         !.TRUE. if the extension is given in FITSFILE
+        CHARACTER(LEN=LEN(FITSFILE)) BASENAME     !FITSFILE without "[EXT]"
+        CHARACTER(LEN=LEN(FITSFILE)) EXTSPEC           !EXT in "file[EXT]"
 !
 !delete COMMON/BLKIMAGEN1/IMAGEN             !imagen FITS leida en formato REAL
 !delete COMMON/BLKIMAGEN1_/IMAGEN_              !es global para ahorrar memoria
@@ -143,12 +156,20 @@
         LRSS=.FALSE.
         LRSSX=.FALSE.
 !------------------------------------------------------------------------------
-! chequeamos si existe la imagen
+! chequeamos si existe la imagen; if it does not, FITSFILE may be
+! "file.fits[EXT]", and the existence of "file.fits" is checked instead
         INQUIRE(FILE=FITSFILE,EXIST=LOGFILE)
         IF(LOGFILE)THEN
+          LEXT=.FALSE.
+          BASENAME=FITSFILE
+          EXTSPEC=' '
         ELSE
+          CALL SPLITFITSEXT(FITSFILE,BASENAME,EXTSPEC,LEXT)
+          IF(LEXT) INQUIRE(FILE=BASENAME,EXIST=LOGFILE)
+        END IF
+        IF(.NOT.LOGFILE)THEN
           WRITE(*,100) 'FATAL ERROR: the file "'
-          WRITE(*,100) FITSFILE(1:TRUELEN(FITSFILE))
+          WRITE(*,100) BASENAME(1:TRUELEN(BASENAME))
           WRITE(*,101) '" does not exist.'
           INCLUDE 'deallocate_arrays.inc'
           CALL Deallocate_Array_LNULL_
@@ -159,10 +180,19 @@
         IUNIT=80 !ojo, IUNIT=99 entra en conflicto con el Postcript y es
                  !precisamente este numero el que toma esta funcion
 ! abrimos el fichero
-        CALL FTOPEN(IUNIT,FITSFILE,IREADWRITE,BLOCKSIZE,ISTATUS)
-! si la imagen no es FITS, miramos a ver si es de formato REDUCEME
+        CALL FTOPEN(IUNIT,BASENAME,IREADWRITE,BLOCKSIZE,ISTATUS)
+! si la imagen no es FITS, miramos a ver si es de formato REDUCEME (not
+! when an extension has been requested)
         IF(ISTATUS.NE.0)THEN
           CALL FTCLOS(IUNIT,ISTATUS)
+          IF(LEXT)THEN
+            WRITE(*,101) '***FATAL ERROR***'
+            WRITE(*,101) '=> extension "'//TRIM(EXTSPEC)// &
+             '" requested, but file "'//TRIM(BASENAME)//'" is not a FITS file'
+            INCLUDE 'deallocate_arrays.inc'
+            CALL Deallocate_Array_LNULL_
+            STOP
+          END IF
           CALL TRY_REDUCEME(FITSFILE,ISTATUS,NAXIS_)
           IF(ISTATUS.EQ.0)THEN
             DO I=1,NAXIS_(2)
@@ -198,9 +228,39 @@
 ! CFITSIO (FTMAHD) numbers them from 1: NEW_HDU is always the CFITSIO
 ! number (NEW_HDU=IEXT+1). EXTEND=T does not guarantee that the file has
 ! extensions, so the question is only asked when there is more than one HDU.
+! When the extension is given in the file name (LEXT), it is not asked.
         NHDU=1
-        IF(EXTEND) CALL FTTHDU(IUNIT,NHDU,ISTATUS)
-        IF(NHDU.GT.1)THEN
+        IF(EXTEND.OR.LEXT) CALL FTTHDU(IUNIT,NHDU,ISTATUS)
+        IF(LEXT)THEN
+          NEW_HDU=SLEEFITS_FINDHDU(IUNIT,NHDU,EXTSPEC)
+          IF(NEW_HDU.EQ.0)THEN
+            WRITE(*,101) '***FATAL ERROR***'
+            WRITE(*,101) '=> extension "'//TRIM(EXTSPEC)// &
+             '" does not exist in file "'//TRIM(BASENAME)//'"'
+            CALL FITSINFO(IUNIT,BASENAME,NHDU)
+            ISTATUS=0
+            CALL FTCLOS(IUNIT,ISTATUS)
+            INCLUDE 'deallocate_arrays.inc'
+            CALL Deallocate_Array_LNULL_
+            STOP
+          END IF
+          CALL FTMAHD(IUNIT,NEW_HDU,HDUTYPE,ISTATUS)
+          NDIMHDU=0
+          IF(HDUTYPE.EQ.0) CALL FTGIDM(IUNIT,NDIMHDU,ISTATUS)
+          IF((ISTATUS.GT.0).OR.(HDUTYPE.NE.0).OR. &
+           (NDIMHDU.LT.1).OR.(NDIMHDU.GT.3))THEN
+            IF(ISTATUS.GT.0) CALL PRINTERROR(ISTATUS)
+            WRITE(*,101) '***FATAL ERROR***'
+            WRITE(*,101) '=> extension "'//TRIM(EXTSPEC)//'" of file "'// &
+             TRIM(BASENAME)//'" is not an image with 1 <= NAXIS <= 3'
+            CALL FITSINFO(IUNIT,BASENAME,NHDU)
+            ISTATUS=0
+            CALL FTCLOS(IUNIT,ISTATUS)
+            INCLUDE 'deallocate_arrays.inc'
+            CALL Deallocate_Array_LNULL_
+            STOP
+          END IF
+        ELSEIF(NHDU.GT.1)THEN
 ! default: first image HDU that can be read (1 <= NAXIS <= 3)
           IEXTDEF=-1
           DO I=1,NHDU
@@ -702,6 +762,95 @@
           WRITE(*,'(A)') 'WARNING: wavelength calibration (CRPIX1, CRVAL1, '// &
            'CDELT1) ignored: NAXIS1 is not the X axis after rotation'
         END IF
+        END
+!
+!******************************************************************************
+! INTEGER FUNCTION SLEEFITS_FINDHDU(IUNIT,NHDU,EXTSPEC)
+!
+! Find the HDU of an opened FITS file given by an extension number or name
+! (the text between brackets in "file.fits[EXT]").
+!
+! Parameters
+! ----------
+! IUNIT : INTEGER
+!     CFITSIO unit number of the opened file.
+! NHDU : INTEGER
+!     Number of HDUs in the file (as returned by FTTHDU).
+! EXTSPEC : CHARACTER*(*)
+!     Extension number counted from 0 (primary HDU), as in astropy, if it
+!     contains only digits; otherwise, extension name.
+!
+! Returns
+! -------
+! SLEEFITS_FINDHDU : INTEGER
+!     CFITSIO number of the HDU (counted from 1: extension number + 1), or
+!     0 if it does not exist.
+!
+! Notes
+! -----
+! Names are compared ignoring case and leading/trailing blanks, with the
+! names given by FITSINFO: EXTNAME; PRIMARY for the primary HDU without
+! EXTNAME; COMPRESSED_IMAGE for a tile-compressed image without EXTNAME.
+! The first matching HDU is returned. The file is left positioned at an
+! arbitrary HDU: the caller must move to the returned HDU (FTMAHD).
+!------------------------------------------------------------------------------
+        INTEGER FUNCTION SLEEFITS_FINDHDU(IUNIT,NHDU,EXTSPEC)
+        IMPLICIT NONE
+        INTEGER IUNIT
+        INTEGER NHDU
+        CHARACTER*(*) EXTSPEC
+!
+        INTEGER I,IEXT,IOS
+        INTEGER ISTATUS,HDUTYPE
+        CHARACTER*68 EXTNAME                !maximum length of a FITS string
+        CHARACTER*68 CSPEC
+        CHARACTER*50 COMMENT
+        LOGICAL ZIMAGE
+!------------------------------------------------------------------------------
+        SLEEFITS_FINDHDU=0
+        IF(LEN_TRIM(EXTSPEC).EQ.0) RETURN
+! extension number (only digits)
+        IF(VERIFY(TRIM(ADJUSTL(EXTSPEC)),'0123456789').EQ.0)THEN
+          READ(EXTSPEC,*,IOSTAT=IOS) IEXT
+          IF(IOS.NE.0) RETURN
+          IF((IEXT.GE.0).AND.(IEXT.LE.NHDU-1)) SLEEFITS_FINDHDU=IEXT+1
+          RETURN
+        END IF
+! extension name (a longer name cannot match any EXTNAME)
+        IF(LEN_TRIM(ADJUSTL(EXTSPEC)).GT.LEN(CSPEC)) RETURN
+        CSPEC=ADJUSTL(EXTSPEC)
+        CALL CHUPPER(CSPEC)
+        DO I=1,NHDU
+          ISTATUS=0
+          CALL FTMAHD(IUNIT,I,HDUTYPE,ISTATUS)
+          IF(ISTATUS.GT.0)THEN
+            CALL PRINTERROR(ISTATUS)
+            RETURN
+          END IF
+          CALL FTGKYS(IUNIT,'EXTNAME',EXTNAME,COMMENT,ISTATUS)
+          IF(ISTATUS.EQ.202)THEN                         !EXTNAME is optional
+            ISTATUS=0
+            EXTNAME=' '
+          END IF
+          IF(LEN_TRIM(EXTNAME).EQ.0)THEN
+            IF(I.EQ.1)THEN
+              EXTNAME='PRIMARY'
+            ELSEIF(HDUTYPE.EQ.0)THEN
+              CALL FTGKYL(IUNIT,'ZIMAGE',ZIMAGE,COMMENT,ISTATUS)
+              IF(ISTATUS.EQ.202)THEN
+                ISTATUS=0
+                ZIMAGE=.FALSE.
+              END IF
+              IF(ZIMAGE) EXTNAME='COMPRESSED_IMAGE'
+            END IF
+          END IF
+          EXTNAME=ADJUSTL(EXTNAME)
+          CALL CHUPPER(EXTNAME)
+          IF((ISTATUS.EQ.0).AND.(EXTNAME.EQ.CSPEC))THEN
+            SLEEFITS_FINDHDU=I
+            RETURN
+          END IF
+        END DO
         END
 !
 !******************************************************************************

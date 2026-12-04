@@ -155,6 +155,7 @@ sleefits.f90 \
 slit_aperture.f90 \
 sortlines.f90 \
 splfit.f90 \
+splitfitsext.f90 \
 srcpat.f90 \
 statistic.f90 \
 statisticb9.f90 \

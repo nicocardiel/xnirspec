@@ -186,6 +186,7 @@
         CHARACTER*255 DS9REGFILE(NMAXBUFF)                    !ds9 region files
         CHARACTER*255 ASCREGFILE(NMAXBUFF)                    !ds9 region files
         CHARACTER*255 CARG(NMAXBUFF/2)
+        CHARACTER*255 CARGBASE,CARGEXT    !CARG split as "CARGBASE[CARGEXT]"
         LOGICAL LEXIT                              !govern the main button loop
         LOGICAL LBEXIST                !button selected with keyboard is active
         LOGICAL LOGFILE,LOGFILERR             !govern the reading of a new file
@@ -196,6 +197,7 @@
         LOGICAL LASK                  !generic logical variable to govern loops
         LOGICAL LOK                      !if .TRUE. a routine has done properly
         LOGICAL LBOX9    !if .TRUE. INFILE_ is name of list with frames of BOX9
+        LOGICAL LARGEXT         !if .TRUE. CARG ends with an extension "[EXT]"
         LOGICAL LECHO         !if .TRUE., the I/O functions echo the input data
         LOGICAL LMIDE                       !if .TRUE. measure offsets in box-9
         LOGICAL LREPEAT
@@ -611,6 +613,12 @@
             L1=TRUELEN(CARG(NEWBUFF))
             INFILE_=CARG(NEWBUFF)(1:L1)
             INQUIRE(FILE=INFILE_,EXIST=LOGFILE)
+! "file.fits[EXT]": SLEEFITS reads extension EXT (number or name) of
+! file.fits, whose existence is checked here
+            IF(.NOT.LOGFILE)THEN
+              CALL SPLITFITSEXT(INFILE_,CARGBASE,CARGEXT,LARGEXT)
+              IF(LARGEXT) INQUIRE(FILE=CARGBASE,EXIST=LOGFILE)
+            END IF
             IF(LOGFILE)THEN
               WRITE(*,*)
               WRITE(*,100) 'Reading file: '
@@ -630,7 +638,11 @@
               NAXISFRAME(2,1,NEWBUFF)=0
             ELSE
               WRITE(*,101) 'FATAL ERROR: the following file does not exist:'
-              WRITE(*,101) INFILE_
+              IF(LARGEXT)THEN
+                WRITE(*,101) CARGBASE(1:TRUELEN(CARGBASE))
+              ELSE
+                WRITE(*,101) INFILE_
+              END IF
               INCLUDE 'deallocate_arrays.inc'
               STOP
             END IF

@@ -13,7 +13,7 @@ check_PROGRAMS = test_fpoly test_stats test_sort test_linalg test_spline \
                  test_strings test_fitsio test_overbutton test_cutgaussfit \
                  test_writecutfits test_gauss2dfit readc_file_driver \
                  fitsio_interactive_driver subimath_driver pcutgauss_driver \
-                 psavecut_driver hplot_driver
+                 psavecut_driver hplot_driver fitsext_driver
 
 LDADD = libtestutils.a $(top_builddir)/src/libxnirspec.a
 
@@ -33,6 +33,7 @@ test_cutgaussfit_SOURCES = test_cutgaussfit.f90
 test_writecutfits_SOURCES = test_writecutfits.f90
 test_gauss2dfit_SOURCES = test_gauss2dfit.f90
 fitsio_interactive_driver_SOURCES = fitsio_interactive_driver.f90
+fitsext_driver_SOURCES = fitsext_driver.f90
 subimath_driver_SOURCES = subimath_driver.f90
 pcutgauss_driver_SOURCES = pcutgauss_driver.f90
 psavecut_driver_SOURCES = psavecut_driver.f90
@@ -42,13 +43,13 @@ readc_file_driver_SOURCES = readc_file_driver.f90
 TESTS = test_fpoly test_stats test_sort test_linalg test_spline \
         test_strings test_fitsio test_overbutton test_cutgaussfit \
         test_writecutfits test_gauss2dfit test_readc_file.sh \
-        test_fitsio_interactive.sh \
+        test_fitsio_interactive.sh test_fitsext.sh \
         test_subimath.sh test_pcutgauss.sh test_psavecut.sh test_hplot.sh
 
 TEST_EXTENSIONS = .sh
 SH_LOG_COMPILER = $(SHELL)
 
-EXTRA_DIST = test_readc_file.sh test_fitsio_interactive.sh \
+EXTRA_DIST = test_readc_file.sh test_fitsio_interactive.sh test_fitsext.sh \
              test_subimath.sh test_pcutgauss.sh test_psavecut.sh \
              test_hplot.sh
 
@@ -61,7 +62,7 @@ test_cutgaussfit.$(OBJEXT) test_writecutfits.$(OBJEXT) \
 test_gauss2dfit.$(OBJEXT) \
 fitsio_interactive_driver.$(OBJEXT) subimath_driver.$(OBJEXT) \
 pcutgauss_driver.$(OBJEXT) psavecut_driver.$(OBJEXT) \
-hplot_driver.$(OBJEXT): libtestutils.a
+hplot_driver.$(OBJEXT) fitsext_driver.$(OBJEXT): libtestutils.a
 
 # temporary FITS files left by the tests if they are interrupted
 CLEANFILES = *.mod tmp_*.fits
