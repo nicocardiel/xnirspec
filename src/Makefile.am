@@ -92,6 +92,9 @@ guessef.f90 \
 histogram.f90 \
 hplot.f90 \
 ifbutton.f90 \
+ifu_available.f90 \
+ifu_hide.f90 \
+ifuimage.f90 \
 intersec.f90 \
 leecolumn.f90 \
 leeonefile.f90 \
@@ -116,6 +119,7 @@ pcutgauss.f90 \
 plot3dbars.f90 \
 plotascreg.f90 \
 plotds9reg.f90 \
+plotifu.f90 \
 plotslices.f90 \
 plotversion.f90 \
 pmapp.f90 \
@@ -136,6 +140,7 @@ readpwave.f90 \
 rectify.f90 \
 refineba.f90 \
 refinebl.f90 \
+replotifu.f90 \
 rmblank.f90 \
 rpgband.f90 \
 rpgbegin.f90 \

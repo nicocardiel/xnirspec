@@ -3,7 +3,11 @@
 ! (EXIST_BUTT(51)=.TRUE.) only when more than one data buffer (#1 to
 ! #NMAXBUFF/2) is defined; button 53 (gaussian fit to the displayed cut)
 ! and button 54 (save the displayed cut) only when at least one data
-! buffer is defined and LOVERCUTS is .FALSE.
+! buffer is defined and LOVERCUTS is .FALSE.; button 52 (IFU
+! reconstruction) only when the current buffer contains an RSS image for
+! which IFU_AVAILABLE is .TRUE.; buttons 41-44 (limits of the 1D cuts) when
+! at least one buffer is defined. While the IFU image is displayed
+! (LIFUSHOWN), buttons 41-44, 51, 53 and 54 are disabled.
 ! Buttons are used in text mode without plotting them, so no graphic device
 ! is needed.
 !------------------------------------------------------------------------------
@@ -20,6 +24,18 @@
         LOGICAL LOVERCUTS
         COMMON/BLKNAXIS/NAXIS
         COMMON/BLKLOVERCUTS/LOVERCUTS
+        INTEGER NCBUFF
+        INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
+        REAL SLICE0(NMAXBUFF)
+        INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
+        INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF)
+        INTEGER IFUBUFF,IFUJ1,IFUJ2
+        LOGICAL LIFU,LIFUSHOWN
+        COMMON/BLKIMAGEN2/NCBUFF
+        COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0
+        COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
+        COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
+        INTEGER K
 !------------------------------------------------------------------------------
         MODOTEXT_BUTT=.TRUE.
         MODOTEXT_PLOTBUTT=.FALSE.
@@ -28,11 +44,17 @@
         CALL BUTTSYB(25)
         LOVERCUTS=.FALSE.
         NAXIS=0
+        NCBUFF=1
+        CALL SLICES_CLEAR(0)
+        LIFU=.FALSE.
+        LIFUSHOWN=.FALSE.
 ! no buffer: disabled (the first call always draws the button)
         CALL OVERBUTTON(.FALSE.,NCOLOR4)
         CALL CHECK_TRUE('no buffer defined: disabled',.NOT.EXIST_BUTT(51))
         CALL CHECK_TRUE('no buffer defined: 53 disabled',.NOT.EXIST_BUTT(53))
         CALL CHECK_TRUE('no buffer defined: 54 disabled',.NOT.EXIST_BUTT(54))
+        CALL CHECK_TRUE('no buffer defined: 52 disabled',.NOT.EXIST_BUTT(52))
+        CALL CHECK_TRUE('no buffer defined: 41 disabled',.NOT.EXIST_BUTT(41))
 ! one buffer: disabled
         NAXIS(:,1)=(/5,4/)
         CALL OVERBUTTON(.FALSE.,NCOLOR4)
@@ -67,6 +89,49 @@
         CALL OVERBUTTON(.FALSE.,NCOLOR4)
         CALL CHECK_TRUE('LOVERCUTS=.FALSE.: 53 active',EXIST_BUTT(53))
         CALL CHECK_TRUE('LOVERCUTS=.FALSE.: 54 active',EXIST_BUTT(54))
+        CALL CHECK_TRUE('one buffer, not RSS: 52 disabled',.NOT.EXIST_BUTT(52))
+        DO K=41,44
+          CALL CHECK_TRUE('one buffer: 41-44 active',EXIST_BUTT(K))
+        END DO
+! current buffer #1 with an RSS image (5 x 4, cube 2 x 2 x 5): 52 active
+        NAXIS(:,1)=(/5,4/)
+        NAXIS(:,2)=(/5,4/)
+        NSLICEPIX(1)=2
+        NCUBE(:,1)=(/2,2,5/)
+        NOVERCUBE(1)=1
+        IOPTCUBE(1)=-2
+        IROTCUBE(1)=0
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('RSS buffer: 52 active',EXIST_BUTT(52))
+! toggling LIFU: redrawn, still active
+        LIFU=.TRUE.
+        EXIST_BUTT(52)=.FALSE.
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('LIFU toggled: 52 redrawn (active)',EXIST_BUTT(52))
+! IFU image displayed: buttons of the 1D cuts disabled
+        LIFUSHOWN=.TRUE.
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('IFU displayed: 51 disabled',.NOT.EXIST_BUTT(51))
+        CALL CHECK_TRUE('IFU displayed: 53 disabled',.NOT.EXIST_BUTT(53))
+        CALL CHECK_TRUE('IFU displayed: 54 disabled',.NOT.EXIST_BUTT(54))
+        DO K=41,44
+          CALL CHECK_TRUE('IFU displayed: 41-44 disabled', &
+           .NOT.EXIST_BUTT(K))
+        END DO
+        CALL CHECK_TRUE('IFU displayed: 52 active',EXIST_BUTT(52))
+! 1D cut displayed again: enabled again
+        LIFUSHOWN=.FALSE.
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('1D cut again: 51 active',EXIST_BUTT(51))
+        CALL CHECK_TRUE('1D cut again: 53 active',EXIST_BUTT(53))
+        DO K=41,44
+          CALL CHECK_TRUE('1D cut again: 41-44 active',EXIST_BUTT(K))
+        END DO
+! current buffer #2 (not RSS): 52 disabled
+        NCBUFF=2
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('current buffer not RSS: 52 disabled', &
+         .NOT.EXIST_BUTT(52))
 !
         CALL TEST_SUMMARY()
         END PROGRAM TEST_OVERBUTTON

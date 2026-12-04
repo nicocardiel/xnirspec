@@ -331,6 +331,7 @@
               CALL PGQCH(OLD_CH)
               CALL PGSCH(0.7)
               CALL RPGERASW(0.00,0.40,0.39,0.76,0)
+              CALL IFU_HIDE            !the IFU image (if any) is overwritten
               CALL PGSVP(0.01,0.19,0.40,0.72)
               CALL PGWNAD(REAL(1)-0.6,REAL(NBOX_CENTROID)+0.6,REAL(1)-0.6,REAL(NBOX_CENTROID)+0.6)
               CALL PGIMAG(IMAGEN(1,1,NEWBUFF2),NXMAX,NYMAX,1,NBOX_CENTROID,1,NBOX_CENTROID,FG,BG,TR)
@@ -555,6 +556,7 @@
           CALL PGQCH(OLD_CH)
           CALL PGSCH(0.7)
           CALL RPGERASW(0.00,0.40,0.39,0.76,0)
+          CALL IFU_HIDE                !the IFU image (if any) is overwritten
           CALL PGSVP(0.01,0.19,0.40,0.72)
           CALL PGWNAD(XMIN,XMAX,YMIN,YMAX)
           CALL PGIMAG(IMAGEN(1,1,NEWBUFF2),NXMAX,NYMAX,1,NAXIS(1,NEWBUFF2),1,NAXIS(2,NEWBUFF2),FG,BG,TR)

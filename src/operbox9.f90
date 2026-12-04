@@ -3137,6 +3137,7 @@
           NSYMB=1
 ! borramos plot previo
           CALL RPGERASW(0.00,0.40,0.38,0.76,0)
+          CALL IFU_HIDE                !the IFU image (if any) is overwritten
           CALL PGSCH(0.6)
 ! definimos nueva region de dibujo para el plot #1
           CALL PGSVP(0.05,0.21,0.46,0.72)

@@ -1,0 +1,125 @@
+!------------------------------------------------------------------------------
+! SUBROUTINE PLOTIFU(NBUFF,J1,J2)
+!
+! Display, in the upper-left plot area (the one used for the 1D cuts, see
+! SUBPLOT), the IFU reconstruction of the RSS image in buffer NBUFF for the
+! columns (wavelengths) J1 to J2 (IFUIMAGE), with the cuts BG and FG of the
+! main image (COMMON block BLKBGFG) and the current colour palette.
+!
+! Parameters
+! ----------
+! NBUFF : INTEGER
+!     Buffer with an RSS image (IFU_AVAILABLE(NBUFF) must be .TRUE.).
+! J1, J2 : INTEGER
+!     First and last columns of the buffer (1-based; any order).
+!
+! Notes
+! -----
+! The image has the NAXIS1 x NAXIS2 dimensions of the original cube, with
+! square pixels (PGWNAD), and pixel (J,I) is drawn centred at the world
+! coordinates (J,I). A vertical colour bar (a ramp of NRAMP values from BG
+! to FG drawn with PGIMAG, i.e. with the same cuts and colour table) is
+! drawn on its right, with horizontal numeric labels; the viewport leaves
+! room for it within the erased area (X <= 0.40 in NDC), whose right edge
+! must not be exceeded since the Y-axis labels of the main image are next
+! to it. The
+! buffer and the columns are stored in the COMMON block BLKIFU (IFUBUFF,
+! IFUJ1, IFUJ2), with LIFUSHOWN=.TRUE., so that the image can be redrawn
+! with new cuts (REPLOTIFU). The viewport, window,
+! character height and colour index are restored on exit.
+!------------------------------------------------------------------------------
+        SUBROUTINE PLOTIFU(NBUFF,J1,J2)
+        IMPLICIT NONE
+        INTEGER NBUFF,J1,J2
+!
+        INCLUDE 'dimensions.inc'
+!
+        REAL XV1IFU,XV2IFU             !NDC limits of the IFU image viewport
+        PARAMETER (XV1IFU=0.07,XV2IFU=0.31)
+        REAL XGAPBAR,XWIDBAR   !gap and width (NDC) of the colour bar
+        PARAMETER (XGAPBAR=0.008,XWIDBAR=0.015)
+        INTEGER NRAMP                   !number of levels in the colour bar
+        PARAMETER (NRAMP=256)
+!
+        INTEGER K,L,NC1,NC2,OLD_CI
+        REAL TR(6),TRBAR(6)
+        REAL RAMP(1,NRAMP)
+        REAL XI1,XI2,YI1,YI2
+        REAL XV1,XV2,YV1,YV2
+        REAL XW1,XW2,YW1,YW2
+        REAL OLD_CH
+        REAL, ALLOCATABLE :: FIFU(:,:)
+        CHARACTER*50 GLABEL
+! global variables (COMMONs)
+        REAL BG,FG
+        INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
+        INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF)
+        INTEGER IFUBUFF,IFUJ1,IFUJ2
+        LOGICAL LIFU,LIFUSHOWN
+        COMMON/BLKBGFG/BG,FG
+        COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
+        COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
+!------------------------------------------------------------------------------
+        NC1=NCUBE(1,NBUFF)
+        NC2=NCUBE(2,NBUFF)
+        ALLOCATE(FIFU(NC1,NC2))
+        CALL IFUIMAGE(NBUFF,J1,J2,NC1,NC2,FIFU)
+! pixel (J,I) centred at world coordinates (J,I)
+        TR(1)=0.
+        TR(2)=1.
+        TR(3)=0.
+        TR(4)=0.
+        TR(5)=0.
+        TR(6)=1.
+!
+        CALL PGBBUF
+        CALL PGQVP(0,XV1,XV2,YV1,YV2)
+        CALL PGQWIN(XW1,XW2,YW1,YW2)
+        CALL PGQCH(OLD_CH)
+        CALL PGQCI(OLD_CI)
+! same area as the 1D cuts (SUBPLOT)
+        CALL RPGERASW(0.00,0.40,0.38,0.76,0)
+        CALL PGSCH(0.8)
+        CALL PGSVP(XV1IFU,XV2IFU,0.46,0.72)
+        CALL PGWNAD(0.5,REAL(NC1)+0.5,0.5,REAL(NC2)+0.5)
+        CALL PGIMAG(FIFU,NC1,NC2,1,NC1,1,NC2,FG,BG,TR)  !as in SUBLOOK
+        CALL PGSCI(1)
+! Y labels perpendicular to the axis ('V'), so that they do not overlap
+! when the image is short (cubes much wider than tall)
+        CALL PGBOX('BCTSN',0.0,0,'BCTSNV',0.0,0)
+        CALL PGMTXT('B',2.5,0.5,0.5,'NAXIS1')
+        CALL PGMTXT('L',2.8,0.5,0.5,'NAXIS2')
+        WRITE(GLABEL,'(A1,I5,A1,I5,A1)') '[',MIN(J1,J2),',',MAX(J1,J2),']'
+        CALL RMBLANK(GLABEL,GLABEL,L)
+        CALL PGMTXT('T',1.0,0.5,0.5,'IFU X='//GLABEL(1:L))
+! colour bar next to the right edge of the image (actual viewport after
+! PGWNAD): RAMP(1,K) goes from BG (K=1) to FG (K=NRAMP), and TRBAR maps the
+! cell (1,K) to X in [0,1] and Y centred at RAMP(1,K), so that the Y axis
+! of the bar is in data units (BG and FG differ, see the cuts buttons)
+        CALL PGQVP(0,XI1,XI2,YI1,YI2)
+        CALL PGSVP(XI2+XGAPBAR,XI2+XGAPBAR+XWIDBAR,YI1,YI2)
+        DO K=1,NRAMP
+          RAMP(1,K)=BG+(FG-BG)*REAL(K-1)/REAL(NRAMP-1)
+        END DO
+        TRBAR(1)=-0.5
+        TRBAR(2)=1.0
+        TRBAR(3)=0.0
+        TRBAR(6)=(FG-BG)/REAL(NRAMP-1)
+        TRBAR(4)=BG-TRBAR(6)
+        TRBAR(5)=0.0
+        CALL PGSWIN(0.0,1.0,BG-0.5*TRBAR(6),FG+0.5*TRBAR(6))
+        CALL PGIMAG(RAMP,1,NRAMP,1,1,1,NRAMP,FG,BG,TRBAR) !as for the image
+        CALL PGBOX('BC',0.0,0,'BCMSTV',0.0,0)
+! restore the previous settings
+        CALL PGSCI(OLD_CI)
+        CALL PGSCH(OLD_CH)
+        CALL PGSVP(XV1,XV2,YV1,YV2)
+        CALL PGSWIN(XW1,XW2,YW1,YW2)
+        CALL PGEBUF
+        DEALLOCATE(FIFU)
+!
+        LIFUSHOWN=.TRUE.
+        IFUBUFF=NBUFF
+        IFUJ1=J1
+        IFUJ2=J2
+        END

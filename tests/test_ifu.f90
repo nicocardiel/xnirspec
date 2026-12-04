@@ -1,0 +1,194 @@
+!------------------------------------------------------------------------------
+! Unit tests for the IFU reconstruction of RSS images: IFU_AVAILABLE,
+! IFUIMAGE, PLOTIFU (with the PGPLOT /NULL device) and IFU_HIDE (through
+! SUBPLOT).
+!
+! Test cube: CUBE(J,I,K) = 100*I + J + 1000*K, with NC1 x NC2 x NC3 =
+! 4 x 3 x 5. RSS images are built in the buffers as SLEEFITS does:
+!   #1: option -2, N=1, IROTATE=0: RSS(K,(J-1)*NC2+I) = CUBE(J,I,K)
+!   #2: option -3, N=2, cube 4 x 2 x 5 (first two rows of CUBE), a single
+!       slice: RSS(K,J) = CUBE(J,1,K) + CUBE(J,2,K)
+!   #3: #1 with IROTATE=180 (both axes reversed)
+!   #4: #1 with IROTATE=90 (IFU not available)
+!   #5: no RSS image
+! The IFU image for the columns K1 to K2 is the mean over K of the RSS
+! values of the corresponding row.
+!------------------------------------------------------------------------------
+        PROGRAM TEST_IFU
+        USE TEST_UTILS
+        USE Dynamic_Array_IMAGEN
+        IMPLICIT NONE
+        INCLUDE 'interface_imagen.inc'
+        INCLUDE 'dimensions.inc'
+!
+        INTEGER NC1,NC2,NC3
+        PARAMETER (NC1=4,NC2=3,NC3=5)
+        INTEGER NYRSS
+        PARAMETER (NYRSS=NC1*NC2)
+!
+        LOGICAL IFU_AVAILABLE
+        INTEGER PGOPEN
+!
+        INTEGER I,J,K,ID
+        REAL CUBE(NC1,NC2,NC3)
+        REAL FIFU(NC1,NC2),FEXP(NC1,NC2)
+        REAL FIFU2(NC1,2),FEXP2(NC1,2)
+        REAL XP(NC3),YP(NC3),EP(NC3)
+! global variables (COMMONs)
+        INTEGER NAXIS(2,NMAXBUFF)
+        INTEGER NCBUFF
+        REAL BG,FG
+        INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
+        REAL SLICE0(NMAXBUFF)
+        INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
+        INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF)
+        INTEGER IFUBUFF,IFUJ1,IFUJ2
+        LOGICAL LIFU,LIFUSHOWN
+        COMMON/BLKNAXIS/NAXIS
+        COMMON/BLKIMAGEN2/NCBUFF
+        COMMON/BLKBGFG/BG,FG
+        COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0
+        COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
+        COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
+!------------------------------------------------------------------------------
+        CALL Initialize_Dynamic_Array_IMAGEN
+        NAXIS=0
+        CALL SLICES_CLEAR(0)
+        LIFU=.FALSE.
+        LIFUSHOWN=.FALSE.
+        DO K=1,NC3
+          DO I=1,NC2
+            DO J=1,NC1
+              CUBE(J,I,K)=100.0*REAL(I)+REAL(J)+1000.0*REAL(K)
+            END DO
+          END DO
+        END DO
+! #1: option -2, N=1
+        DO K=1,NC3
+          DO I=1,NC2
+            DO J=1,NC1
+              IMAGEN(K,(J-1)*NC2+I,1)=CUBE(J,I,K)
+            END DO
+          END DO
+        END DO
+        CALL SET_RSS(1,NC3,NYRSS,NC2,(/NC1,NC2,NC3/),1,-2,0)
+! #2: option -3, N=2, cube made of the first two rows of CUBE
+        DO K=1,NC3
+          DO J=1,NC1
+            IMAGEN(K,J,2)=CUBE(J,1,K)+CUBE(J,2,K)
+          END DO
+        END DO
+        CALL SET_RSS(2,NC3,NC1,NC1,(/NC1,2,NC3/),2,-3,0)
+! #3: #1 rotated by 180 degrees
+        DO I=1,NYRSS
+          DO K=1,NC3
+            IMAGEN(K,I,3)=IMAGEN(NC3-K+1,NYRSS-I+1,1)
+          END DO
+        END DO
+        CALL SET_RSS(3,NC3,NYRSS,NC2,(/NC1,NC2,NC3/),1,-2,180)
+! #4: #1 rotated by 90 degrees (the dimensions are swapped)
+        CALL SET_RSS(4,NYRSS,NC3,NC2,(/NC1,NC2,NC3/),1,-2,90)
+        ISLICEAXIS(4)=1
+! #5: image without slices
+        NAXIS(:,5)=(/NC3,NYRSS/)
+!------------------------------------------------------------------------------
+        CALL CHECK_TRUE('IFU_AVAILABLE #1 (option -2)',IFU_AVAILABLE(1))
+        CALL CHECK_TRUE('IFU_AVAILABLE #2 (option -3)',IFU_AVAILABLE(2))
+        CALL CHECK_TRUE('IFU_AVAILABLE #3 (IROTATE=180)',IFU_AVAILABLE(3))
+        CALL CHECK_TRUE('IFU_AVAILABLE #4 (IROTATE=90): no', &
+         .NOT.IFU_AVAILABLE(4))
+        CALL CHECK_TRUE('IFU_AVAILABLE #5 (no RSS): no',.NOT.IFU_AVAILABLE(5))
+        CALL CHECK_TRUE('IFU_AVAILABLE buffer 0: no',.NOT.IFU_AVAILABLE(0))
+! the cube cannot be rebuilt (e.g. shifted image): not available
+        NCUBE(:,6)=0
+        NSLICEPIX(6)=NC2
+        NAXIS(:,6)=(/NC3,NYRSS/)
+        CALL CHECK_TRUE('IFU_AVAILABLE (cube not rebuildable): no', &
+         .NOT.IFU_AVAILABLE(6))
+!------------------------------------------------------------------------------
+! #1, columns 2 to 4: mean of CUBE over K=2,3,4
+        CALL IFUIMAGE(1,2,4,NC1,NC2,FIFU)
+        DO I=1,NC2
+          DO J=1,NC1
+            FEXP(J,I)=SUM(CUBE(J,I,2:4))/3.0
+          END DO
+        END DO
+        CALL CHECK_TRUE('IFUIMAGE option -2, columns 2-4', &
+         ALL(ABS(FIFU-FEXP).LE.1.E-4))
+! columns given in reverse order, single column
+        CALL IFUIMAGE(1,4,2,NC1,NC2,FIFU)
+        CALL CHECK_TRUE('IFUIMAGE option -2, columns 4-2', &
+         ALL(ABS(FIFU-FEXP).LE.1.E-4))
+        CALL IFUIMAGE(1,5,5,NC1,NC2,FIFU)
+        CALL CHECK_TRUE('IFUIMAGE option -2, column 5', &
+         ALL(FIFU.EQ.CUBE(:,:,5)))
+! #2: both rows of each column J get the mean of the RSS value (not
+! divided by N=2)
+        CALL IFUIMAGE(2,1,NC3,NC1,2,FIFU2)
+        DO J=1,NC1
+          FEXP2(J,:)=SUM(CUBE(J,1,:)+CUBE(J,2,:))/REAL(NC3)
+        END DO
+        CALL CHECK_TRUE('IFUIMAGE option -3, oversampling 2', &
+         ALL(ABS(FIFU2-FEXP2).LE.1.E-4))
+! #3: columns 4 and 5 of the rotated image are K=2 and K=1
+        CALL IFUIMAGE(3,4,5,NC1,NC2,FIFU)
+        DO I=1,NC2
+          DO J=1,NC1
+            FEXP(J,I)=SUM(CUBE(J,I,1:2))/2.0
+          END DO
+        END DO
+        CALL CHECK_TRUE('IFUIMAGE IROTATE=180, columns 4-5', &
+         ALL(ABS(FIFU-FEXP).LE.1.E-4))
+!------------------------------------------------------------------------------
+! PLOTIFU and IFU_HIDE (through SUBPLOT) without graphic display
+        ID=PGOPEN('/NULL')
+        CALL CHECK_TRUE('PGOPEN /NULL',ID.GT.0)
+        BG=1000.0
+        FG=6000.0
+        CALL PLOTIFU(1,2,4)
+        CALL CHECK_TRUE('PLOTIFU: LIFUSHOWN',LIFUSHOWN)
+        CALL CHECK_INT('PLOTIFU: IFUBUFF',IFUBUFF,1)
+        CALL CHECK_INT('PLOTIFU: IFUJ1',IFUJ1,2)
+        CALL CHECK_INT('PLOTIFU: IFUJ2',IFUJ2,4)
+! REPLOTIFU redraws the same IFU image (the stored values do not change)
+        NCBUFF=1
+        CALL REPLOTIFU
+        CALL CHECK_TRUE('REPLOTIFU: LIFUSHOWN',LIFUSHOWN)
+        CALL CHECK_INT('REPLOTIFU: IFUJ1',IFUJ1,2)
+! a 1D plot replaces the IFU image
+        DO K=1,NC3
+          XP(K)=REAL(K)
+          YP(K)=REAL(K)**2
+        END DO
+        EP=0.0
+        CALL SUBPLOT(NC3,1,NC3,XP,YP,EP,EP,.TRUE.,.TRUE.,.FALSE.,.FALSE., &
+         'x','y','test',1,201,1.0)
+        CALL CHECK_TRUE('SUBPLOT: IFU image no longer displayed', &
+         .NOT.LIFUSHOWN)
+        CALL PGCLOS
+!
+        CALL Deallocate_Array_IMAGEN
+        CALL TEST_SUMMARY()
+!
+        CONTAINS
+!------------------------------------------------------------------------------
+! SUBROUTINE SET_RSS(NB,NX,NY,NPIX,NC,NOVER,IOPT,IROT)
+!
+! Set the dimensions (NX x NY), the slice information (NPIX pixels per
+! slice along Y, boundary at 0.5) and the geometry of the original cube
+! (NC, NOVER, IOPT, IROT) of buffer NB.
+!------------------------------------------------------------------------------
+        SUBROUTINE SET_RSS(NB,NX,NY,NPIX,NC,NOVER,IOPT,IROT)
+        INTEGER NB,NX,NY,NPIX,NC(3),NOVER,IOPT,IROT
+!
+        NAXIS(1,NB)=NX
+        NAXIS(2,NB)=NY
+        NSLICEPIX(NB)=NPIX
+        ISLICEAXIS(NB)=2
+        SLICE0(NB)=0.5
+        NCUBE(:,NB)=NC
+        NOVERCUBE(NB)=NOVER
+        IOPTCUBE(NB)=IOPT
+        IROTCUBE(NB)=IROT
+        END SUBROUTINE SET_RSS
+        END PROGRAM TEST_IFU

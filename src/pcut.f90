@@ -2,6 +2,10 @@
 ! MODECUT: single, region, all
 ! K1,K2: (output) region sumada para hacer el corte
 ! XP,YP: corte calculado y dibujado
+! With CAXIS='Y', if the IFU button is TRUE (LIFU in the COMMON block
+! BLKIFU) and the IFU reconstruction is available for the current buffer
+! (IFU_AVAILABLE), the IFU image of the selected columns is displayed
+! (PLOTIFU) instead of the 1D cut (which is computed anyway).
         SUBROUTINE PCUT(CAXIS,MODECUT,K1,K2,XP,YP)
         USE Dynamic_Arrays_XYPB
         IMPLICIT NONE
@@ -34,8 +38,12 @@
         CHARACTER*50 GLABEL
         LOGICAL LOVERCUTS,LOVERPLOT_USED
         LOGICAL LPB(NMAXBUFF)
+        LOGICAL IFU_AVAILABLE
+        INTEGER IFUBUFF,IFUJ1,IFUJ2
+        LOGICAL LIFU,LIFUSHOWN
 !
         COMMON/BLKNAXIS/NAXIS
+        COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
         COMMON/BLKIMAGEN2/NCBUFF
         COMMON/BLKXYLIMPLOT/NX1,NX2,NY1,NY2
         COMMON/BLKP_ALLBUFF_L/LPB
@@ -158,6 +166,19 @@
            .TRUE.,.TRUE.,.FALSE.,.FALSE.,'x axis','signal',GLABEL(1:L),NCBUFF,201,1.0)
           K1=IY1
           K2=IY2
+        ELSEIF(LIFU.AND.IFU_AVAILABLE(NCBUFF))THEN
+! IFU reconstruction of the selected columns instead of the 1D cut (no
+! overplot of the cuts of other buffers)
+          CALL PLOTIFU(NCBUFF,IX1,IX2)
+          K1=IX1
+          K2=IX2
+          DEALLOCATE(YP_OVER, STAT = DeAllocateStatus)
+          IF (DeAllocateStatus /= 0) STOP "*** Trouble deallocating the array YP_OVER ***"
+          DEALLOCATE(XP_ERR, STAT = DeAllocateStatus)
+          IF (DeAllocateStatus /= 0) STOP "*** Trouble deallocating the array XP_ERR ***"
+          DEALLOCATE(YP_ERR, STAT = DeAllocateStatus)
+          IF (DeAllocateStatus /= 0) STOP "*** Trouble deallocating the array YP_ERR ***"
+          RETURN
         ELSE
           WRITE(GLABEL,'(A1,I5,A1,I5,A1)') '[',IX1,',',IX2,']'
           CALL RMBLANK(GLABEL,GLABEL,L)

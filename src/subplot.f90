@@ -53,8 +53,9 @@
         CALL PGQVP(0,XV1,XV2,YV1,YV2)
         CALL PGQWIN(XW1,XW2,YW1,YW2)
         CALL PGQCH(OLD_CH)
-! borramos plot previo
+! borramos plot previo (it may be an IFU image, see PLOTIFU)
         CALL RPGERASW(0.00,0.40,0.38,0.76,0)
+        CALL IFU_HIDE
 ! definimos nueva region de dibujo para el plot
         CALL PGSCH(0.8)
         CALL PGSVP(0.05,0.37,0.46,0.72)

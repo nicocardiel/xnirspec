@@ -165,6 +165,7 @@
             CALL PGSCH(0.7)
 ! borramos el plot previo
             CALL RPGERASW(0.00,0.40,0.00,0.76,0)
+            CALL IFU_HIDE              !the IFU image (if any) is overwritten
 ! definimos nueva region de dibujo para el dibujo 3D y lo hacemos
             CALL PGSVP(0.01,0.19,0.39,0.72)
             CALL PLOT3DBARS(IX1,IX2,IY1,IY2,0,.TRUE.,BG,FG)

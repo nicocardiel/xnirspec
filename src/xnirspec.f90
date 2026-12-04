@@ -208,6 +208,8 @@
         LOGICAL L_PHOTFLAM(NMAXBUFF),L_PHOTZPT(NMAXBUFF)              !HST flux
         LOGICAL L_EXPTIME(NMAXBUFF)                                   !HST flux
         LOGICAL LOVERCUTS
+        LOGICAL LIFU,LIFUSHOWN  !IFU button (52) state and IFU image displayed
+        INTEGER IFUBUFF,IFUJ1,IFUJ2       !buffer and columns of the IFU image
         LOGICAL LFITCUT                  !.TRUE. if PCUTGAUSS fitted the cut
         LOGICAL LSAVEDCUT                  !.TRUE. if PSAVECUT saved the cut
         REAL X0FITCUT,SIGMAFITCUT,AMPFITCUT     !gaussian fitted by PCUTGAUSS
@@ -265,6 +267,7 @@
         COMMON/BLK_HSTFLUX2/PHOTFLAM,PHOTZPT,EXPTIME !concerning HST flux cal.
         COMMON/BLKREDUCEME/STWV,DISP,AIRMASS,TIMEXPOS
         COMMON/BLKLOVERCUTS/LOVERCUTS
+        COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
         COMMON/BLKPALETTE/NPALETTE
         COMMON/BLKLDS9REG/LDS9REG
         COMMON/BLKLASCREG/LASCREG
@@ -410,6 +413,13 @@
         END DO
         CALL WAVECAL_CLEAR(0)          !no wavelength calibration in any buffer
         CALL SLICES_CLEAR(0)          !no RSS slices in any buffer
+! IFU reconstruction (button 52, see PCUT and PLOTIFU) not requested and
+! not displayed
+        LIFU=.FALSE.
+        LIFUSHOWN=.FALSE.
+        IFUBUFF=0
+        IFUJ1=0
+        IFUJ2=0
 !
         LFIRSTPLOT=.TRUE.
         LBOUNDARY=.FALSE.
@@ -2850,6 +2860,12 @@
             LOVERCUTS=(.NOT.LOVERCUTS)
             CALL OVERBUTTON(.TRUE.,NCOLOR4)
 !------------------------------------------------------------------------------
+! toggle the IFU reconstruction displayed instead of the [y] cut (only
+! active for RSS images, see OVERBUTTON)
+          ELSEIF(NB.EQ.52)THEN
+            LIFU=(.NOT.LIFU)
+            CALL OVERBUTTON(.TRUE.,NCOLOR4)
+!------------------------------------------------------------------------------
 ! gaussian fit (with linear continuum) to the cut displayed in the
 ! upper-left plot
           ELSEIF(NB.EQ.53)THEN
@@ -2895,6 +2911,7 @@
             IF(LPWAVE) CALL PWAVE(NDEGWV,CWV)
             CALL STATISTIC(NCBUFF,NX1,NX2,NY1,NY2,.FALSE.,.FALSE.,.FALSE.,0.0,.FALSE.)
             CALL HISTOGRAM(NCBUFF)
+            CALL REPLOTIFU             !IFU image (if displayed) with new cuts
             CALL BUTTON(NB,'zoom',0)
             CALL BUTTON(NB,'zoom',NCOLOR3)
 !------------------------------------------------------------------------------
@@ -2918,6 +2935,7 @@
             IF(LPMAPP) CALL PMAPP
             IF(LPWAVE) CALL PWAVE(NDEGWV,CWV)
             CALL HISTOGRAM(NCBUFF)
+            CALL REPLOTIFU             !IFU image (if displayed) with new cuts
             CALL BUTTON(NB,'min[,]max',0)
             CALL BUTTON(NB,'min[,]max',NCOLOR3)
 !------------------------------------------------------------------------------
@@ -2951,6 +2969,7 @@
             IF(LPMAPP) CALL PMAPP
             IF(LPWAVE) CALL PWAVE(NDEGWV,CWV)
             CALL HISTOGRAM(NCBUFF)
+            CALL REPLOTIFU             !IFU image (if displayed) with new cuts
             CALL BUTTON(NB,'z1[/]z2',0)
             CALL BUTTON(NB,'z1[/]z2',NCOLOR3)
 !------------------------------------------------------------------------------
@@ -2974,6 +2993,7 @@
             IF(LPMAPP) CALL PMAPP
             IF(LPWAVE) CALL PWAVE(NDEGWV,CWV)
             CALL HISTOGRAM(NCBUFF)
+            CALL REPLOTIFU             !IFU image (if displayed) with new cuts
             CALL BUTTON(NB,'BG[:]FG',0)
             CALL BUTTON(NB,'BG[:]FG',NCOLOR3)
 !------------------------------------------------------------------------------
