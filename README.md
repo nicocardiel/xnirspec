@@ -124,6 +124,36 @@ files `default.conv`, `default.nnw`, `default.param` and `default.sex` must
 be present. Default versions of these files are provided in the `SExtractor`
 directory of the source code.
 
+## Usage
+
+```sh
+xnirspec [file1 [file2 ...]]
+xnirspec -h | --help
+xnirspec -v | --version
+```
+
+`-h` (`--help`) shows a summary of the usage, and `-v` (`--version`) shows
+the version of the program; in both cases the program stops afterwards.
+
+The FITS files given in the command line (at most 6) are read into the image
+buffers #1, #2, ... in the same order, and the last one is displayed.
+Without files, the program starts with empty buffers, and images can be
+read later with the `[l]oad` button.
+
+When a FITS file contains several HDUs (extensions), the extension to be
+read is asked interactively. It can also be given in the command line,
+after the file name, by number (counted from 0, the primary HDU) or by name
+(`EXTNAME`, ignoring case; `PRIMARY` is the primary HDU):
+
+```sh
+xnirspec 'image.fits[MEDIAN]'
+xnirspec 'image.fits[0]' 'image.fits[3]'
+```
+
+The program stops with an error if the extension does not exist or is not
+an image with 1 <= NAXIS <= 3. The quotes prevent the shell from
+interpreting the brackets (they are required in zsh).
+
 ## Tests
 
 The unit tests are in the `tests` directory. They are built and run with:

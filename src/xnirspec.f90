@@ -271,6 +271,23 @@
         COMMON/BLKWAVECAL1/CRPIX1,CRVAL1,CDELT1
         COMMON/BLKWAVECAL2/LWAVECAL
 !------------------------------------------------------------------------------
+! command-line options: they are processed before allocating the dynamic
+! arrays and opening PGPLOT, and the program stops after them; any other
+! argument starting with "-" is rejected (it is not taken as a file name)
+        DO I=1,IARGC()
+          CALL GETARG(I,CDUMMY)
+          IF((CDUMMY.EQ.'-h').OR.(CDUMMY.EQ.'--help'))THEN
+            CALL SHOWHELP
+            STOP
+          ELSEIF((CDUMMY.EQ.'-v').OR.(CDUMMY.EQ.'--version'))THEN
+            WRITE(*,101) 'xnirspec version '//VERSION
+            STOP
+          ELSEIF(CDUMMY(1:1).EQ.'-')THEN
+            WRITE(*,101) 'FATAL ERROR: unknown option '//TRIM(CDUMMY)
+            WRITE(*,101) 'Use "xnirspec --help" to see the valid options'
+            STOP 1
+          END IF
+        END DO
 !------------------------------------------------------------------------------
         CALL Initialize_Dynamic_Array_IMAGEN
         CALL Initialize_Dynamic_Array_IMAGEN_

@@ -148,6 +148,7 @@ sextractor.f90 \
 sfitpol.f90 \
 shiftb9.f90 \
 shiftimage.f90 \
+showhelp.f90 \
 show_fitpol.f90 \
 showperc.f90 \
 skysub.f90 \

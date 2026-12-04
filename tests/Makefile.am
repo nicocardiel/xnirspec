@@ -43,13 +43,14 @@ readc_file_driver_SOURCES = readc_file_driver.f90
 TESTS = test_fpoly test_stats test_sort test_linalg test_spline \
         test_strings test_fitsio test_overbutton test_cutgaussfit \
         test_writecutfits test_gauss2dfit test_readc_file.sh \
-        test_fitsio_interactive.sh test_fitsext.sh \
+        test_fitsio_interactive.sh test_fitsext.sh test_cmdline.sh \
         test_subimath.sh test_pcutgauss.sh test_psavecut.sh test_hplot.sh
 
 TEST_EXTENSIONS = .sh
 SH_LOG_COMPILER = $(SHELL)
 
 EXTRA_DIST = test_readc_file.sh test_fitsio_interactive.sh test_fitsext.sh \
+             test_cmdline.sh \
              test_subimath.sh test_pcutgauss.sh test_psavecut.sh \
              test_hplot.sh
 
