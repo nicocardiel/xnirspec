@@ -22,6 +22,7 @@
         SUBROUTINE HPLOT(COMMAND)
         USE Dynamic_Arrays_XYPB
         IMPLICIT NONE
+        INCLUDE 'plotregion.inc'                   !YTOPPLOT
         INCLUDE 'interface_xypb.inc'
 ! subroutine parameter
         CHARACTER*(*) COMMAND
@@ -102,7 +103,7 @@
         CALL PGQCH(OLD_CH)
 ! definimos nueva region de dibujo para el plot
         CALL PGSCH(0.8)
-        CALL PGSVP(0.05,0.37,0.46,0.72)
+        CALL PGSVP(0.05,0.37,0.46,YTOPPLOT)
 ! definimos las nuevas coordenadas
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
 !------------------------------------------------------------------------------

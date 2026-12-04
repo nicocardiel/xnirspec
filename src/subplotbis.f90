@@ -12,6 +12,7 @@
 !
         SUBROUTINE SUBPLOTBIS(N,N1,N2,XP,YP,ERRXP,ERRYP,LEX,LEY,ICOLOR,NSYMB,CH)
         IMPLICIT NONE
+        INCLUDE 'plotregion.inc'                   !YTOPPLOT
         INTEGER N
         INTEGER N1,N2
         REAL XP(N),YP(N)
@@ -36,7 +37,7 @@
         CALL PGQWIN(XW1,XW2,YW1,YW2)
         CALL PGQCH(OLD_CH)
 ! definimos nueva region de dibujo para el plot
-        CALL PGSVP(0.05,0.37,0.46,0.72)
+        CALL PGSVP(0.05,0.37,0.46,YTOPPLOT)
 ! dibujamos datos
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
         CALL PGSCI(ICOLOR)

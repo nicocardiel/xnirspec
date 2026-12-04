@@ -11,6 +11,7 @@
         USE Dynamic_Array_IMAGEN
         USE Dynamic_Array_IMAGEN_
         IMPLICIT NONE
+        INCLUDE 'plotregion.inc'                   !YTOPPLOT
         INCLUDE 'interface_imagen.inc'
         INCLUDE 'interface_imagen_.inc'
 ! subroutine arguments
@@ -167,7 +168,7 @@
             CALL RPGERASW(0.00,0.40,0.00,0.76,0)
             CALL IFU_HIDE              !the IFU image (if any) is overwritten
 ! definimos nueva region de dibujo para el dibujo 3D y lo hacemos
-            CALL PGSVP(0.01,0.19,0.39,0.72)
+            CALL PGSVP(0.01,0.19,0.39,YTOPPLOT)
             CALL PLOT3DBARS(IX1,IX2,IY1,IY2,0,.TRUE.,BG,FG)
 ! definimos nueva region de dibujo para el dibujo 2D y lo hacemos
             CALL PGSVP(0.0275,0.1425,0.21,0.38)
@@ -366,7 +367,7 @@
             EAMP_F=EAMP
             ECTE_F=ECTE
 ! definimos nueva region de dibujo para el dibujo 3D y lo hacemos
-            CALL PGSVP(0.21,0.39,0.39,0.72)
+            CALL PGSVP(0.21,0.39,0.39,YTOPPLOT)
             CALL PLOT3DBARS(IX1,IX2,IY1,IY2,0,.TRUE.,BG,FG)
 ! definimos nueva region de dibujo para el dibujo 2D y lo hacemos
             CALL PGSVP(0.1425,0.2575,0.21,0.38)

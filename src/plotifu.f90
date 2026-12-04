@@ -30,6 +30,7 @@
 !------------------------------------------------------------------------------
         SUBROUTINE PLOTIFU(NBUFF,J1,J2)
         IMPLICIT NONE
+        INCLUDE 'plotregion.inc'                   !YTOPPLOT
         INTEGER NBUFF,J1,J2
 !
         INCLUDE 'dimensions.inc'
@@ -80,7 +81,7 @@
 ! same area as the 1D cuts (SUBPLOT)
         CALL RPGERASW(0.00,0.40,0.38,0.76,0)
         CALL PGSCH(0.8)
-        CALL PGSVP(XV1IFU,XV2IFU,0.46,0.72)
+        CALL PGSVP(XV1IFU,XV2IFU,0.46,YTOPPLOT)
         CALL PGWNAD(0.5,REAL(NC1)+0.5,0.5,REAL(NC2)+0.5)
         CALL PGIMAG(FIFU,NC1,NC2,1,NC1,1,NC2,FG,BG,TR)  !as in SUBLOOK
         CALL PGSCI(1)

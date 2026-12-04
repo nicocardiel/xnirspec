@@ -10,6 +10,7 @@
 !
         SUBROUTINE SUBPLOT(N,N1,N2,XP,YP,ERRXP,ERRYP,LX,LY,LEX,LEY,CX,CY,CG,ICOLOR,NSYMB,CH)
         IMPLICIT NONE
+        INCLUDE 'plotregion.inc'                   !YTOPPLOT
         INTEGER N
         INTEGER N1,N2
         REAL XP(N),YP(N)
@@ -58,7 +59,7 @@
         CALL IFU_HIDE
 ! definimos nueva region de dibujo para el plot
         CALL PGSCH(0.8)
-        CALL PGSVP(0.05,0.37,0.46,0.72)
+        CALL PGSVP(0.05,0.37,0.46,YTOPPLOT)
 ! en caso necesario, calculamos limites
         IF(LX)THEN
           IF(LEX)THEN

@@ -2512,6 +2512,7 @@
 !
         SUBROUTINE MINIHISTO(NHISTO,XMIN,XMAX,XPLOT,NPIX,DBIN,FMEAN,FSIGMA,LPOSTSCRIPT)
         IMPLICIT NONE
+        INCLUDE 'plotregion.inc'                   !YTOPPLOT
 !
         INTEGER NBINMAX
         PARAMETER (NBINMAX=100)
@@ -2559,11 +2560,11 @@
 !------------------------------------------------------------------------------
         CALL PGSCH(0.7)
         IF(NHISTO.EQ.1)THEN
-          CALL PGSVP(0.45,0.59,0.54,0.72)
+          CALL PGSVP(0.45,0.59,0.54,YTOPPLOT)
         ELSEIF(NHISTO.EQ.2)THEN
-          CALL PGSVP(0.65,0.79,0.54,0.72)
+          CALL PGSVP(0.65,0.79,0.54,YTOPPLOT)
         ELSEIF(NHISTO.EQ.3)THEN
-          CALL PGSVP(0.85,0.99,0.54,0.72)
+          CALL PGSVP(0.85,0.99,0.54,YTOPPLOT)
         ELSEIF(NHISTO.EQ.4)THEN
           CALL PGSVP(0.45,0.59,0.305,0.485)
         ELSEIF(NHISTO.EQ.5)THEN
@@ -2952,6 +2953,7 @@
         SUBROUTINE DETAILB9(NBUFF,NBUFFORIGINAL,NIMSTAT)
         USE Dynamic_Array_IMAGEN
         IMPLICIT NONE
+        INCLUDE 'plotregion.inc'                   !YTOPPLOT
         INCLUDE 'interface_imagen.inc'
 ! subroutine arguments
         INTEGER NBUFF,NBUFFORIGINAL,NIMSTAT
@@ -3140,7 +3142,7 @@
           CALL IFU_HIDE                !the IFU image (if any) is overwritten
           CALL PGSCH(0.6)
 ! definimos nueva region de dibujo para el plot #1
-          CALL PGSVP(0.05,0.21,0.46,0.72)
+          CALL PGSVP(0.05,0.21,0.46,YTOPPLOT)
         END IF
 ! dibujamos caja y datos
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
@@ -3192,7 +3194,7 @@
         IF(CPOST.EQ.'y')THEN
           CALL PGSVP(0.50,0.90,0.15,0.85)
         ELSE
-          CALL PGSVP(0.21,0.37,0.46,0.72)
+          CALL PGSVP(0.21,0.37,0.46,YTOPPLOT)
         END IF
 ! dibujamos caja y datos
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)

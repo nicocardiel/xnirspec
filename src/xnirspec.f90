@@ -13,6 +13,7 @@
         USE Dynamic_Array_COEFFBA
         USE Dynamic_Arrays_XYPB
         IMPLICIT NONE
+        INCLUDE 'plotregion.inc'                   !YTOPPLOT
         INCLUDE 'interface_imagen.inc'
         INCLUDE 'interface_imagen_.inc'
         INCLUDE 'interface_lnull.inc'
@@ -499,7 +500,7 @@
         NPALETTE=1                                   !viridis palette
         CALL PALETTE(NPALETTE)
         CALL PGQID(ID)
-        CALL BUTTSPR(0.440,0.965,0.050,0.720)
+        CALL BUTTSPR(0.440,0.965,0.050,YTOPPLOT)
         CALL BUTTSBR(0.000,1.000,0.000,1.000)
         CALL BUTTSXB(10)
         CALL BUTTSYB(25)

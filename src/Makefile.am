@@ -26,6 +26,7 @@ arclength.f90 \
 binsearch.f90 \
 boundary.f90 \
 button.inc \
+plotregion.inc \
 button.f90 \
 buttqbr.f90 \
 buttqcf.f90 \

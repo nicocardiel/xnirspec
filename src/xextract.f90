@@ -2,6 +2,7 @@
         SUBROUTINE XEXTRACT
         USE Dynamic_Array_IMAGEN
         IMPLICIT NONE
+        INCLUDE 'plotregion.inc'                   !YTOPPLOT
         INCLUDE 'interface_imagen.inc'
 !
         INCLUDE 'dimensions.inc'
@@ -631,7 +632,7 @@
         YMAX=YMAX+DY/20.
         DO WHILE(LOOP)
           CALL RPGERASW(0.4,1.0,0.0,0.76,0)
-          CALL PGSVP(0.5,0.95,0.10,0.72)
+          CALL PGSVP(0.5,0.95,0.10,YTOPPLOT)
           CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
           CALL PGBOX('BCTSN',0.0,0,'BCTSN',0.0,0)
           CALL PGLABEL('spatial direction','No. of counts',' ')

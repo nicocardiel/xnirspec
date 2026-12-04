@@ -2,6 +2,7 @@
         USE Dynamic_Array_IMAGEN
         USE Dynamic_Array_IMAGEN_
         IMPLICIT NONE
+        INCLUDE 'plotregion.inc'                   !YTOPPLOT
         INCLUDE 'interface_imagen.inc'
         INCLUDE 'interface_imagen_.inc'
 ! subroutine arguments
@@ -332,7 +333,7 @@
               CALL PGSCH(0.7)
               CALL RPGERASW(0.00,0.40,0.39,0.76,0)
               CALL IFU_HIDE            !the IFU image (if any) is overwritten
-              CALL PGSVP(0.01,0.19,0.40,0.72)
+              CALL PGSVP(0.01,0.19,0.40,YTOPPLOT)
               CALL PGWNAD(REAL(1)-0.6,REAL(NBOX_CENTROID)+0.6,REAL(1)-0.6,REAL(NBOX_CENTROID)+0.6)
               CALL PGIMAG(IMAGEN(1,1,NEWBUFF2),NXMAX,NYMAX,1,NBOX_CENTROID,1,NBOX_CENTROID,FG,BG,TR)
               CALL PGBOX('BCTS',0.0,0,'BCTS',0.0,0)
@@ -362,7 +363,7 @@
                   END IF
                 END DO
               END DO
-              CALL PGSVP(0.21,0.39,0.40,0.72)
+              CALL PGSVP(0.21,0.39,0.40,YTOPPLOT)
               CALL PGWNAD(REAL(1)-0.6,REAL(NBOX_CENTROID)+0.6,REAL(1)-0.6,REAL(NBOX_CENTROID)+0.6)
               CALL PGIMAG(IMAGEN_,NXYMAX,NXYMAX,1,NBOX_CENTROID,1,NBOX_CENTROID,FG,BG,TR)
               CALL PGBOX('BCTS',0.0,0,'BCTS',0.0,0)
@@ -557,7 +558,7 @@
           CALL PGSCH(0.7)
           CALL RPGERASW(0.00,0.40,0.39,0.76,0)
           CALL IFU_HIDE                !the IFU image (if any) is overwritten
-          CALL PGSVP(0.01,0.19,0.40,0.72)
+          CALL PGSVP(0.01,0.19,0.40,YTOPPLOT)
           CALL PGWNAD(XMIN,XMAX,YMIN,YMAX)
           CALL PGIMAG(IMAGEN(1,1,NEWBUFF2),NXMAX,NYMAX,1,NAXIS(1,NEWBUFF2),1,NAXIS(2,NEWBUFF2),FG,BG,TR)
           CALL PGBOX('BCTS',0.0,0,'BCTS',0.0,0)
@@ -596,7 +597,7 @@
               END DO
             END IF
           END DO
-          CALL PGSVP(0.21,0.39,0.40,0.72)
+          CALL PGSVP(0.21,0.39,0.40,YTOPPLOT)
           CALL PGWNAD(XMIN,XMAX,YMIN,YMAX)
           CALL PGIMAG(IMAGEN(1,1,NEWBUFF3),NXMAX,NYMAX,1,NAXIS(1,NEWBUFF3),1,NAXIS(2,NEWBUFF3),FG,BG,TR)
           CALL PGBOX('BCTS',0.0,0,'BCTS',0.0,0)
@@ -688,8 +689,8 @@
               XMAX=0.48+XMAX*(0.98-0.48)
               YMIN=REAL(DI(K))/3.
               YMAX=YMIN+1./3.
-              YMIN=0.08+YMIN*(0.72-0.08)
-              YMAX=0.08+YMAX*(0.72-0.08)
+              YMIN=0.08+YMIN*(YTOPPLOT-0.08)
+              YMAX=0.08+YMAX*(YTOPPLOT-0.08)
               CALL PGSVP(XMIN,XMAX,YMIN,YMAX)
               XMAXOFF=REAL(NOBJFIT+1)-0.01
               IF(NOBJFIT.EQ.1)THEN
