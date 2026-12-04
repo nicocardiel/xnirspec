@@ -116,6 +116,7 @@ pcutgauss.f90 \
 plot3dbars.f90 \
 plotascreg.f90 \
 plotds9reg.f90 \
+plotslices.f90 \
 plotversion.f90 \
 pmapp.f90 \
 polfit.f90 \
@@ -154,6 +155,10 @@ show_fitpol.f90 \
 showperc.f90 \
 skysub.f90 \
 sleefits.f90 \
+slices_clear.f90 \
+slices_copy.f90 \
+slices_flip.f90 \
+slices_shift.f90 \
 slit_aperture.f90 \
 sortlines.f90 \
 splfit.f90 \

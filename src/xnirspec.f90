@@ -405,6 +405,7 @@
           LASCREG(K)=.FALSE.
         END DO
         CALL WAVECAL_CLEAR(0)          !no wavelength calibration in any buffer
+        CALL SLICES_CLEAR(0)          !no RSS slices in any buffer
 !
         LFIRSTPLOT=.TRUE.
         LBOUNDARY=.FALSE.
@@ -975,9 +976,12 @@
                 WRITE(*,*) NSIZEFB9(NEWBUFF)
                 NAXIS(1,NEWBUFF)=3*NSIZEFB9(NEWBUFF)
                 NAXIS(2,NEWBUFF)=3*NSIZEFB9(NEWBUFF)
-! box-9 mosaic: the wavelength calibration of the frames does not apply
+! box-9 mosaic: the wavelength calibration and RSS slices of the frames do
+! not apply
                 CALL WAVECAL_CLEAR(NEWBUFF)
+                CALL SLICES_CLEAR(NEWBUFF)
                 IF(NEWBUFF.LE.NMAXBUFF/2) CALL WAVECAL_CLEAR(NEWBUFF+NMAXBUFF/2)
+                IF(NEWBUFF.LE.NMAXBUFF/2) CALL SLICES_CLEAR(NEWBUFF+NMAXBUFF/2)
                 IF(NAXIS(1,NEWBUFF).GT.NXMAX)THEN
                   WRITE(*,100) 'NAXIS(1), NXMAX: '
                   WRITE(*,*) NAXIS(1,NEWBUFF),NXMAX
@@ -1183,6 +1187,7 @@
 !..............................................................................
               ELSEIF(CINERR.EQ.'0')THEN
                 CALL WAVECAL_COPY(NCBUFF,NCBUFF+NMAXBUFF/2)
+                CALL SLICES_COPY(NCBUFF,NCBUFF+NMAXBUFF/2)
                 NAXIS(1,NCBUFF+NMAXBUFF/2)=NAXIS(1,NCBUFF)
                 NAXIS(2,NCBUFF+NMAXBUFF/2)=NAXIS(2,NCBUFF)
                 NFRAMES(NCBUFF+NMAXBUFF/2)=NFRAMES(NCBUFF)
@@ -1202,6 +1207,7 @@
 ! correspondiente al ruido de lectura.
               ELSEIF(CINERR.EQ.'g')THEN
                 CALL WAVECAL_COPY(NCBUFF,NCBUFF+NMAXBUFF/2)
+                CALL SLICES_COPY(NCBUFF,NCBUFF+NMAXBUFF/2)
                 NAXIS(1,NCBUFF+NMAXBUFF/2)=NAXIS(1,NCBUFF)
                 NAXIS(2,NCBUFF+NMAXBUFF/2)=NAXIS(2,NCBUFF)
                 NFRAMES(NCBUFF+NMAXBUFF/2)=NFRAMES(NCBUFF)
@@ -2553,11 +2559,15 @@
               NAXIS(2,NCBUFF+NMAXBUFF/2)=NAXIS2_
             END IF
 ! the original pixel J is now J+DAXIS1_: the wavelength calibration is kept
-! by shifting the reference pixel
+! by shifting the reference pixel (and the RSS slice boundaries are shifted
+! with the image: pixel (J,I) is now at (J+DAXIS1_,I+DAXIS2_))
             CRPIX1(NCBUFF)=CRPIX1(NCBUFF)+REAL(DAXIS1_)
+            CALL SLICES_SHIFT(NCBUFF,REAL(DAXIS1_),REAL(DAXIS2_))
             IF(NCBUFF.LE.NMAXBUFF/2)THEN
               CRPIX1(NCBUFF+NMAXBUFF/2)=CRPIX1(NCBUFF+NMAXBUFF/2)+ &
                REAL(DAXIS1_)
+              CALL SLICES_SHIFT(NCBUFF+NMAXBUFF/2,REAL(DAXIS1_), &
+               REAL(DAXIS2_))
             END IF
             WRITE(*,101) 'WARNING: replot image to see updated size.'
             CALL BUTTON(NB,'resize ima',0)

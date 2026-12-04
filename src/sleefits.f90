@@ -44,7 +44,11 @@
 ! The RSS image has NAXIS3 x (NAXIS1*NAXIS2/N) pixels, and its wavelength
 ! calibration is read from the axis-3 keywords (CRPIX3, CRVAL3, CDELT3 or
 ! CD3_3, CTYPE3, CUNIT3). A null pixel contributes 0 to the sum, and the
-! RSS pixel is flagged as null.
+! RSS pixel is flagged as null. The slice information of the buffer (COMMON
+! BLKSLICES, see SLICES_COPY) is set for an RSS image: NSLICEPIX=NAXIS2 of
+! the cube (option -2) or NAXIS1 (option -3), with the slices stacked along
+! Y (ISLICEAXIS=2), or along X (ISLICEAXIS=1) when IROTATE is +-90 or
+! +-270, and SLICE0=0.5. It is removed for any other image.
 !
 ! Wavelength calibration of FITS files (CRPIX1, CRVAL1, CDELT1, with
 ! CTYPE1 and CUNIT1) is read with FITSWAVECAL, and it is only accepted when
@@ -129,6 +133,8 @@
         LOGICAL LRSS                 !.TRUE. if a cube is converted into RSS
         LOGICAL LRSSX           !.TRUE. if the RSS slices are along NAXIS1
         LOGICAL LEXT         !.TRUE. if the extension is given in FITSFILE
+        INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)   !RSS slices of
+        REAL SLICE0(NMAXBUFF)                         !each buffer (BLKSLICES)
         CHARACTER(LEN=LEN(FITSFILE)) BASENAME     !FITSFILE without "[EXT]"
         CHARACTER(LEN=LEN(FITSFILE)) EXTSPEC           !EXT in "file[EXT]"
 !
@@ -143,6 +149,7 @@
         COMMON/BLKNAXIS/NAXIS                                      !dimensiones
         COMMON/BLK_HSTFLUX1/L_PHOTFLAM,L_PHOTZPT,L_EXPTIME !keywords with info
         COMMON/BLK_HSTFLUX2/PHOTFLAM,PHOTZPT,EXPTIME !concerning HST flux cal.
+        COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0          !RSS slices
 !------------------------------------------------------------------------------
         CALL Initialize_Dynamic_Array_LNULL_
 !------------------------------------------------------------------------------
@@ -719,6 +726,28 @@
           INCLUDE 'deallocate_arrays.inc'
           CALL Deallocate_Array_LNULL_
           STOP
+        END IF
+! slice information of the buffer: the boundaries between the slices of an
+! RSS image are at rows (columns after a rotation of +-90 or +-270) 0.5,
+! N+0.5, 2N+0.5, ... (also after a rotation of +-180, since the number of
+! rows is a multiple of N)
+        IF((NEWBUFF.GE.1).AND.(NEWBUFF.LE.NMAXBUFF))THEN
+          IF(LRSS)THEN
+            IF(LRSSX)THEN
+              NSLICEPIX(NEWBUFF)=NC1
+            ELSE
+              NSLICEPIX(NEWBUFF)=NC2
+            END IF
+            IF((IROTATE.EQ.90).OR.(IROTATE.EQ.-90).OR. &
+             (IROTATE.EQ.270).OR.(IROTATE.EQ.-270))THEN
+              ISLICEAXIS(NEWBUFF)=1
+            ELSE
+              ISLICEAXIS(NEWBUFF)=2
+            END IF
+            SLICE0(NEWBUFF)=0.5
+          ELSE
+            CALL SLICES_CLEAR(NEWBUFF)
+          END IF
         END IF
         IF(NANYNULLS.GT.0)THEN
           WRITE(*,100) 'Total number of ANYNULL pixels: '

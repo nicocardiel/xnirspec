@@ -163,6 +163,7 @@
           END DO
         END DO
         CALL WAVECAL_CLEAR(NEWBUFF4) !no wavelength calibration
+        CALL SLICES_CLEAR(NEWBUFF4) !no RSS slices
         NAXIS(1,NEWBUFF4)=0
         NAXIS(2,NEWBUFF4)=0
 !------------------------------------------------------------------------------
@@ -275,6 +276,7 @@
 ! (nota: aqui hay que tener cuidado porque en los bordes del frame#1, hay
 ! zonas que no estan presentes en todas las imagenes del box-9)
               CALL WAVECAL_CLEAR(NEWBUFF2) !no wavelength calibration
+              CALL SLICES_CLEAR(NEWBUFF2) !no RSS slices
               NAXIS(1,NEWBUFF2)=NBOX_CENTROID
               NAXIS(2,NEWBUFF2)=NBOX_CENTROID
               DO I=1,NAXIS(2,NEWBUFF2)
@@ -511,6 +513,7 @@
 !..............................................................................
 ! mostramos ajustes
           CALL WAVECAL_CLEAR(NEWBUFF2) !no wavelength calibration
+          CALL SLICES_CLEAR(NEWBUFF2) !no RSS slices
           NAXIS(1,NEWBUFF2)=3*NBOX_CENTROID
           NAXIS(2,NEWBUFF2)=3*NBOX_CENTROID
           DO I=1,NAXIS(2,NEWBUFF2)
@@ -560,6 +563,7 @@
           CALL PGMTXT('T',0.5,0.5,0.5,'original frame')
           CALL PGSCI(1)
           CALL WAVECAL_CLEAR(NEWBUFF3) !no wavelength calibration
+          CALL SLICES_CLEAR(NEWBUFF3) !no RSS slices
           NAXIS(1,NEWBUFF3)=3*NBOX_CENTROID
           NAXIS(2,NEWBUFF3)=3*NBOX_CENTROID
           DO I=1,NAXIS(2,NEWBUFF3)
@@ -1020,6 +1024,7 @@
                 END DO
               END DO
               CALL WAVECAL_CLEAR(NEWBUFF4) !no wavelength calibration
+              CALL SLICES_CLEAR(NEWBUFF4) !no RSS slices
               NAXIS(1,NEWBUFF4)=MAX0(NAXIS(1,NEWBUFF4),9*NBOX_CENTROID)
               NAXIS(2,NEWBUFF4)=NAXIS(2,NEWBUFF4)+3*NBOX_CENTROID
             END IF

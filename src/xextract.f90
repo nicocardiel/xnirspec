@@ -363,7 +363,9 @@
 ! the extracted spectra are in the rectified X axis: no linear wavelength
 ! calibration
         CALL WAVECAL_CLEAR(NEWBUFF)
+        CALL SLICES_CLEAR(NEWBUFF)
         IF(LERR) CALL WAVECAL_CLEAR(NEWBUFF+NMAXBUFF/2)
+        IF(LERR) CALL SLICES_CLEAR(NEWBUFF+NMAXBUFF/2)
         IF(NAXIS(1,NEWBUFF).LT.J2-J1) NAXIS(1,NEWBUFF)=J2-J1
         IF(NAXIS(2,NEWBUFF).LT.NEWSCAN) NAXIS(2,NEWBUFF)=NEWSCAN
         IF(LERR)THEN

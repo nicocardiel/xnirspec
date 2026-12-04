@@ -78,11 +78,14 @@ run_case copy                @106 @87 @99 @217
 # filters applied to #1, output in #3
 run_case reverse_x           @86 @147 @88 @109 x @217
 run_case reverse_y           @86 @147 @88 @109 y @217
+run_case reverse_y_region    @86 @147 @98 1 6 2 4 @109 y @217
 run_case median_filter       @86 @147 @88 @109 3 3 3 @217
 run_case bin_expand          @86 @147 @88 @109 b x 2 @217
 # wavelength calibration of the result: shifted (CRPIX1 + offset) and removed
 # when the pixels are rearranged in quadrants
 run_case shift_wavecal       @86 @187 @88 @109 1.5 0 @217
+# RSS slice boundaries shifted with the image (+1.5 pixels along Y)
+run_case shift_slices        @86 @187 @88 @109 0 1.5 @217
 run_case quad_4_wavecal      @86 @157 @99 @217
 # mean X-cut (1) of #2 with mask value -999, rows 1 to 4 (0 ends the list)
 run_case xcut_mask           @86 @107 @88 @128 @99 1 y -999 1 4 0 @217

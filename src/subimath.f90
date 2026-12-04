@@ -752,6 +752,7 @@
               NAXIS(2,NBUFF0)=NAXIS(2,NBUFF1)
               NFRAMES(NBUFF0)=NFRAMES(NBUFF1)
               CALL WAVECAL_COPY(NBUFF1,NBUFF0)
+              CALL SLICES_COPY(NBUFF1,NBUFF0)
               DO I=1,NAXIS(2,NBUFF0)
                 DO J=1,NAXIS(1,NBUFF0)
                   IMAGEN(J,I,NBUFF0)=IMAGEN(J,I,NBUFF1)
@@ -759,6 +760,7 @@
               END DO
               IF((NBUFF0.LE.NMAXBUFF/2).AND.(NBUFF1.LE.NMAXBUFF/2))THEN
                 CALL WAVECAL_COPY(NBUFF1+NMAXBUFF/2,NBUFF0+NMAXBUFF/2)
+                CALL SLICES_COPY(NBUFF1+NMAXBUFF/2,NBUFF0+NMAXBUFF/2)
                 NAXIS(1,NBUFF0+NMAXBUFF/2)=NAXIS(1,NBUFF1+NMAXBUFF/2)
                 NAXIS(2,NBUFF0+NMAXBUFF/2)=NAXIS(2,NBUFF1+NMAXBUFF/2)
                 NFRAMES(NBUFF0+NMAXBUFF/2)=NFRAMES(NBUFF1+NMAXBUFF/2)
@@ -775,10 +777,13 @@
 ! la operacion '4' puede hacerse ya
           IF(.NOT.LCANCEL)THEN
             IF(COPER.EQ.'4')THEN
-! pixels are rearranged: the wavelength calibration does not apply
+! pixels are rearranged: the wavelength calibration and the RSS slices do
+! not apply
               CALL WAVECAL_CLEAR(NBUFF0)
+              CALL SLICES_CLEAR(NBUFF0)
               IF((NBUFF0.LE.NMAXBUFF/2).AND.(NBUFF1.LE.NMAXBUFF/2))THEN
                 CALL WAVECAL_CLEAR(NBUFF0+NMAXBUFF/2)
+                CALL SLICES_CLEAR(NBUFF0+NMAXBUFF/2)
               END IF
               NAXIS(1,NBUFF0)=NAXIS(1,NBUFF1)
               NAXIS(2,NBUFF0)=NAXIS(2,NBUFF1)
@@ -815,10 +820,13 @@
 ! la operacion '1' puede hacerse ya
           IF(.NOT.LCANCEL)THEN
             IF(COPER.EQ.'1')THEN
-! pixels are rearranged: the wavelength calibration does not apply
+! pixels are rearranged: the wavelength calibration and the RSS slices do
+! not apply
               CALL WAVECAL_CLEAR(NBUFF0)
+              CALL SLICES_CLEAR(NBUFF0)
               IF((NBUFF0.LE.NMAXBUFF/2).AND.(NBUFF1.LE.NMAXBUFF/2))THEN
                 CALL WAVECAL_CLEAR(NBUFF0+NMAXBUFF/2)
+                CALL SLICES_CLEAR(NBUFF0+NMAXBUFF/2)
               END IF
               NAXIS(1,NBUFF0)=NAXIS(1,NBUFF1)
               NAXIS(2,NBUFF0)=NAXIS(2,NBUFF1)
@@ -855,8 +863,9 @@
 ! la operacion '9' puede hacerse ya
           IF(.NOT.LCANCEL)THEN
             IF(COPER.EQ.'9')THEN
-! box-9 mosaic: the wavelength calibration does not apply
+! box-9 mosaic: the wavelength calibration and the RSS slices do not apply
               CALL WAVECAL_CLEAR(NBUFF0)
+              CALL SLICES_CLEAR(NBUFF0)
               NAXIS(1,NBUFF0)=3*NAXIS(1,NBUFF1)
               NAXIS(2,NBUFF0)=3*NAXIS(2,NBUFF1)
               NFRAMES(NBUFF0)=9
@@ -874,8 +883,9 @@
 ! la operacion 'c' puede hacerse ya
           IF(.NOT.LCANCEL)THEN
             IF(COPER.EQ.'c')THEN
-! box-9 mosaic: the wavelength calibration does not apply
+! box-9 mosaic: the wavelength calibration and the RSS slices do not apply
               CALL WAVECAL_CLEAR(NBUFF0)
+              CALL SLICES_CLEAR(NBUFF0)
               NAXIS(1,NBUFF0)=NAXIS(1,NBUFF1)/3
               NAXIS(2,NBUFF0)=NAXIS(2,NBUFF1)/3
               NFRAMES(NBUFF0)=1
@@ -895,10 +905,13 @@
 ! la operacion 'q' puede hacerse ya
           IF(.NOT.LCANCEL)THEN
             IF(COPER.EQ.'q')THEN
-! pixels are rearranged: the wavelength calibration does not apply
+! pixels are rearranged: the wavelength calibration and the RSS slices do
+! not apply
               CALL WAVECAL_CLEAR(NBUFF0)
+              CALL SLICES_CLEAR(NBUFF0)
               IF((NBUFF0.LE.NMAXBUFF/2).AND.(NBUFF1.LE.NMAXBUFF/2))THEN
                 CALL WAVECAL_CLEAR(NBUFF0+NMAXBUFF/2)
+                CALL SLICES_CLEAR(NBUFF0+NMAXBUFF/2)
               END IF
               NAXIS(1,NBUFF0)=NAXIS(1,NBUFF1)
               NAXIS(2,NBUFF0)=NAXIS(2,NBUFF1)
@@ -1097,12 +1110,14 @@
 ! option (x): pixel X becomes NAXIS1-X+1, so the same wavelength is
 ! obtained with CRPIX1 -> NAXIS1-CRPIX1+1 and CDELT1 -> -CDELT1
               CALL WAVECAL_COPY(NBUFF0,NBUFF1)
+              CALL SLICES_COPY(NBUFF0,NBUFF1)
               IF(CFILT.EQ.'x')THEN
                 CRPIX1(NBUFF1)=REAL(NAXIS(1,NBUFF0))-CRPIX1(NBUFF1)+1.0
                 CDELT1(NBUFF1)=-CDELT1(NBUFF1)
               END IF
               IF((NBUFF0.LE.NMAXBUFF/2).AND.(NBUFF1.LE.NMAXBUFF/2))THEN
                 CALL WAVECAL_COPY(NBUFF0+NMAXBUFF/2,NBUFF1+NMAXBUFF/2)
+                CALL SLICES_COPY(NBUFF0+NMAXBUFF/2,NBUFF1+NMAXBUFF/2)
                 IF(CFILT.EQ.'x')THEN
                   CRPIX1(NBUFF1+NMAXBUFF/2)=REAL(NAXIS(1,NBUFF0))- &
                    CRPIX1(NBUFF1+NMAXBUFF/2)+1.0
@@ -1112,6 +1127,11 @@
               NAXIS(1,NBUFF1)=NAXIS(1,NBUFF0)
               NAXIS(2,NBUFF1)=NAXIS(2,NBUFF0)
               NFRAMES(NBUFF1)=NFRAMES(NBUFF0)
+! options (x) and (y) reverse the displayed region along X or Y: the RSS
+! slice boundaries are mirrored (or removed if the region does not cover
+! the whole axis); the error frame is not reversed
+              IF(CFILT.EQ.'x') CALL SLICES_FLIP(NBUFF1,1,NX1,NX2)
+              IF(CFILT.EQ.'y') CALL SLICES_FLIP(NBUFF1,2,NY1,NY2)
               DO I=1,NAXIS(2,NBUFF1)
                 DO J=1,NAXIS(1,NBUFF1)
                   IMAGEN(J,I,NBUFF1)=0.
@@ -1691,11 +1711,16 @@
               I0=INT(YOFFSET)
               FI0=YOFFSET-REAL(I0)
 ! the original pixel X is moved to X+XOFFSET: the wavelength calibration
-! is kept by shifting the reference pixel
+! is kept by shifting the reference pixel (and the RSS slice boundaries are
+! shifted with the image)
               CALL WAVECAL_COPY(NBUFF0,NBUFF1)
+              CALL SLICES_COPY(NBUFF0,NBUFF1)
+              CALL SLICES_SHIFT(NBUFF1,XOFFSET,YOFFSET)
               CRPIX1(NBUFF1)=CRPIX1(NBUFF1)+XOFFSET
               IF((NBUFF0.LE.NMAXBUFF/2).AND.(NBUFF1.LE.NMAXBUFF/2))THEN
                 CALL WAVECAL_COPY(NBUFF0+NMAXBUFF/2,NBUFF1+NMAXBUFF/2)
+                CALL SLICES_COPY(NBUFF0+NMAXBUFF/2,NBUFF1+NMAXBUFF/2)
+                CALL SLICES_SHIFT(NBUFF1+NMAXBUFF/2,XOFFSET,YOFFSET)
                 CRPIX1(NBUFF1+NMAXBUFF/2)=CRPIX1(NBUFF1+NMAXBUFF/2)+XOFFSET
               END IF
 ! inicializamos imagen de destino a cero

@@ -17,6 +17,10 @@
 !   #2: B(J,I) = 2 + J + 10*I     error EB = 4    (no zeros)
 !   other buffers: undefined (NAXIS=0)
 !
+! RSS slice information (BLKSLICES, see SLICES_COPY): #1 and its error
+! buffer have slices of 3 pixels along Y with a boundary at Y=1.5; #2 has
+! slices of 3 pixels along X with a boundary at X=0.5.
+!
 ! Operations are performed in place on the first selected buffer (#1), using
 ! the second one (#2) when needed. Filters write the result in the second
 ! selected buffer (#3 here). Expected values are computed independently in
@@ -56,6 +60,9 @@
         COMMON/BLKWAVECAL1/CRPIX1,CRVAL1,CDELT1
         COMMON/BLKWAVECAL2/LWAVECAL
         COMMON/BLKLECHO/LECHO
+        INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
+        REAL SLICE0(NMAXBUFF)
+        COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0
 !------------------------------------------------------------------------------
         CALL GET_COMMAND_ARGUMENT(1,CCASE)
         IF(LEN_TRIM(CCASE).EQ.0)THEN
@@ -122,6 +129,14 @@
         CRPIX1(NE1)=2.0
         CRVAL1(NE1)=6000.0
         CDELT1(NE1)=1.5
+        CALL SLICES_CLEAR(0)
+        NSLICEPIX(1)=3
+        ISLICEAXIS(1)=2
+        SLICE0(1)=1.5
+        CALL SLICES_COPY(1,NE1)
+        NSLICEPIX(2)=3
+        ISLICEAXIS(2)=1
+        SLICE0(2)=0.5
 !------------------------------------------------------------------------------
         CALL SUBIMATH
 !------------------------------------------------------------------------------
@@ -186,6 +201,7 @@
           CALL CHECK_TRUE('LWAVECAL #3 copied',LWAVECAL(3))
           CALL CHECK_REAL('CRVAL1 #3 copied',CRVAL1(3),5000.0,0.0,0.0)
           CALL CHECK_REAL('CDELT1 #3 copied',CDELT1(3),2.0,0.0,0.0)
+          CALL CHECK_SLICES('#3 copied',3,3,1,0.5)
           CALL CHECK_UNCHANGED_2()
 !..............................................................................
         CASE('reverse_x')                           !#3 = #1 reversed along X
@@ -195,6 +211,7 @@
           CALL CHECK_FILTER_OUTPUT(FEXP)
 ! reversed X axis: CRPIX1 -> NAXIS1-CRPIX1+1, CDELT1 -> -CDELT1
           CALL CHECK_WAVECAL('#3',3,.TRUE.,REAL(NX1)-2.0+1.0,6000.0,-1.5)
+          CALL CHECK_SLICES('#3 (slices along Y)',3,3,2,1.5)    !unchanged
 !..............................................................................
         CASE('reverse_y')                           !#3 = #1 reversed along Y
           DO I=1,NX2
@@ -202,6 +219,12 @@
           END DO
           CALL CHECK_FILTER_OUTPUT(FEXP)
           CALL CHECK_WAVECAL('#3',3,.TRUE.,2.0,6000.0,1.5)
+! the boundary at Y=1.5 moves to NX2+1-1.5=3.5, i.e. boundaries at
+! 0.5+3*K (SLICE0=0.5)
+          CALL CHECK_SLICES('#3 mirrored',3,3,2,0.5)
+!..............................................................................
+        CASE('reverse_y_region')   !#3 = #1 reversed along Y in rows 2 to 4:
+          CALL CHECK_SLICES('#3',3,0,2,0.5)  !the slices are no longer periodic
 !..............................................................................
         CASE('median_filter')        !#3 = 3x3 median of #1 (box clipped at
           DO I=1,NX2                 !the borders of the image)
@@ -254,10 +277,17 @@
           CALL CHECK_INT('NAXIS1 #3',NAXIS(1,3),NX1) !calibration of #1 with
           CALL CHECK_WAVECAL('#3',3,.TRUE.,3.5,6000.0,1.5) !CRPIX1 + 1.5
           CALL CHECK_WAVECAL('error #3',NE3,.TRUE.,3.5,6000.0,1.5)
+          CALL CHECK_SLICES('#3 (slices along Y)',3,3,2,1.5)    !unchanged
+!..............................................................................
+        CASE('shift_slices')        !#3 = #1 shifted by +1.5 pixels along Y:
+          CALL CHECK_SLICES('#3',3,3,2,3.0)      !boundary at 1.5+1.5=3.0
+          CALL CHECK_SLICES('error #3',NE3,3,2,3.0)
 !..............................................................................
         CASE('quad_4_wavecal')    !#1 <- 4 quadrants of #2: no calibration
           CALL CHECK_WAVECAL('#1',1,.FALSE.,1.0,0.0,0.0)
           CALL CHECK_WAVECAL('error #1',NE1,.FALSE.,1.0,0.0,0.0)
+          CALL CHECK_SLICES('#1',1,0,2,0.5)                     !no slices
+          CALL CHECK_SLICES('error #1',NE1,0,2,0.5)
 !..............................................................................
         CASE DEFAULT
           WRITE(*,'(A)') 'FAIL: unknown test case '//TRIM(CCASE)
@@ -349,6 +379,21 @@
         CALL CHECK_REAL('CRVAL1 '//LABEL,CRVAL1(NBUFF),CRVAL1EXP,1.E-6,0.0)
         CALL CHECK_REAL('CDELT1 '//LABEL,CDELT1(NBUFF),CDELT1EXP,1.E-6,0.0)
         END SUBROUTINE CHECK_WAVECAL
+!------------------------------------------------------------------------------
+! SUBROUTINE CHECK_SLICES(LABEL,NBUFF,NPIXEXP,IAXISEXP,SLICE0EXP)
+!
+! Check the RSS slice information of buffer NBUFF (NSLICEPIX, ISLICEAXIS
+! and SLICE0).
+!------------------------------------------------------------------------------
+        SUBROUTINE CHECK_SLICES(LABEL,NBUFF,NPIXEXP,IAXISEXP,SLICE0EXP)
+        CHARACTER*(*), INTENT(IN) :: LABEL
+        INTEGER, INTENT(IN) :: NBUFF,NPIXEXP,IAXISEXP
+        REAL, INTENT(IN) :: SLICE0EXP
+!
+        CALL CHECK_INT('NSLICEPIX '//LABEL,NSLICEPIX(NBUFF),NPIXEXP)
+        CALL CHECK_INT('ISLICEAXIS '//LABEL,ISLICEAXIS(NBUFF),IAXISEXP)
+        CALL CHECK_REAL('SLICE0 '//LABEL,SLICE0(NBUFF),SLICE0EXP,1.E-6,0.0)
+        END SUBROUTINE CHECK_SLICES
 !------------------------------------------------------------------------------
 ! SUBROUTINE COMPUTE_XCUT()
 !

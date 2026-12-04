@@ -68,6 +68,8 @@
         ELSE
           CALL PGIMAG(IMAGEN(1,1,NCBUFF),NXMAX,NYMAX,NX1,NX2,NY1,NY2,FG,BG,TR)
         END IF
+! boundaries between the slices of an RSS image obtained from a 3D cube
+        CALL PLOTSLICES(NCBUFF)
 ! axis labels with character height CHAXES (as the wavelength scale, see
 ! WVSCALEBOX), so that the numbers of the X axis leave room for the label
 ! written by PLOTVERSION in the lower-right corner of the window

@@ -13,6 +13,8 @@
 !   -2, <empty> -> SLEEFITS, 3D cube with wavelength calibration along
 !               NAXIS3 (CD3_3): RSS image
 !   -2, <empty> -> idem, with IROTATE=180
+!   -2, <empty> -> SLEEFITS, 3D cube: RSS image with IROTATE=90 (slices
+!               stacked along X)
 !   (none)   -> SLEEFITS, single HDU with EXTEND=T: no question is asked
 !   -1, 2, 0, 1 -> SLEEFITS, file with extensions (numbered from 0): list
 !               the HDUs, table HDU 2 rejected, empty primary HDU 0
@@ -83,6 +85,9 @@
         COMMON/BLKWAVECAL1/CRPIX1,CRVAL1,CDELT1
         COMMON/BLKWAVECAL2/LWAVECAL
         COMMON/BLKWAVECAL3/CTYPE1,CUNIT1
+        INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
+        REAL SLICE0(NMAXBUFF)
+        COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0
 !------------------------------------------------------------------------------
         CALL Initialize_Dynamic_Array_IMAGEN
         CALL Initialize_Dynamic_Array_IMAGEN_
@@ -112,6 +117,7 @@
         CALL CHECK_INT('cube NAXIS2',NAXIS(2,1),NX2)
         CALL CHECK_TRUE('cube collapsed (sum of all slices)', &
          ALL(IMAGEN(1:NX1,1:NX2,1).EQ.3.0*F+6000.0))
+        CALL CHECK_INT('cube collapsed: no RSS slices',NSLICEPIX(1),0)
         CALL SLEEFITS(FILE_CUBE,.FALSE.,0,1,.FALSE.,0)            !answer: 2
         CALL CHECK_TRUE('cube single slice 2', &
          ALL(IMAGEN(1:NX1,1:NX2,1).EQ.F+2000.0))
@@ -133,6 +139,10 @@
         CALL CHECK_TRUE('RSS pixel values',LOK)
         CALL CHECK_TRUE('RSS without wavelength calibration', &
          .NOT.LWAVECAL(9))
+! slice boundaries every NX2 rows (NAXIS2 of the cube)
+        CALL CHECK_INT('RSS: pixels per slice',NSLICEPIX(9),NX2)
+        CALL CHECK_INT('RSS: slice axis',ISLICEAXIS(9),2)
+        CALL CHECK_REAL('RSS: first boundary',SLICE0(9),0.5,0.0,0.0)
 ! RSS image with slices along NAXIS1 and oversampling_slice_width=3 (=NX2):
 ! a single slice, RSS(K,J) = sum over I of CUBE(J,I,K)
         CALL SLEEFITS(FILE_CUBE,.FALSE.,0,12,.FALSE.,0)    !answers: -3, 2, 3
@@ -145,6 +155,10 @@
           END DO
         END DO
         CALL CHECK_TRUE('RSS (slices along NAXIS1) pixel values',LOK)
+        CALL CHECK_INT('RSS (slices along NAXIS1): pixels per slice', &
+         NSLICEPIX(12),NX1)
+        CALL CHECK_INT('RSS (slices along NAXIS1): slice axis', &
+         ISLICEAXIS(12),2)
 ! RSS image with slices along NAXIS2 and oversampling_slice_width=2: slice
 ! JS contains columns 2*JS-1 and 2*JS, RSS(K,(JS-1)*NX2+I) is their sum
         CALL SLEEFITS(FILE_CUBE,.FALSE.,0,9,.FALSE.,0)        !answers: -2, 2
@@ -160,6 +174,8 @@
           END DO
         END DO
         CALL CHECK_TRUE('RSS (oversampling 2) pixel values',LOK)
+        CALL CHECK_INT('RSS (oversampling 2): pixels per slice', &
+         NSLICEPIX(9),NX2)
 ! cube with celestial WCS along NAXIS1 and NAXIS2 and a linear wavelength
 ! calibration along NAXIS3 given by CD3_3 (no CDELT3), as in FRIDA cubes
         ISTATUS=0
@@ -207,6 +223,21 @@
          REAL(NX3)-CRPIX3+1.0,1.E-6,0.0)
         CALL CHECK_REAL('RSS with IROTATE=180: CDELT1',CDELT1(11), &
          -CD3_3,1.E-6,0.0)
+        CALL CHECK_INT('RSS with IROTATE=180: pixels per slice', &
+         NSLICEPIX(11),NX2)
+        CALL CHECK_INT('RSS with IROTATE=180: slice axis',ISLICEAXIS(11),2)
+        CALL CHECK_REAL('RSS with IROTATE=180: first boundary',SLICE0(11), &
+         0.5,0.0,0.0)
+! the same cube with IROTATE=90: the RSS rows become columns, and the
+! slices are stacked along X (buffer 6 is then used for a normal image,
+! which must remove the slice information)
+        CALL SLEEFITS(FILE_CUBEW,.FALSE.,90,6,.FALSE.,0) !answers: -2, <empty>
+        CALL CHECK_INT('RSS with IROTATE=90: NAXIS1',NAXIS(1,6),NX1*NX2)
+        CALL CHECK_INT('RSS with IROTATE=90: pixels per slice', &
+         NSLICEPIX(6),NX2)
+        CALL CHECK_INT('RSS with IROTATE=90: slice axis',ISLICEAXIS(6),1)
+        CALL CHECK_REAL('RSS with IROTATE=90: first boundary',SLICE0(6), &
+         0.5,0.0,0.0)
 !------------------------------------------------------------------------------
 ! single HDU with EXTEND=T: the extension number is not asked
         ISTATUS=0
@@ -220,6 +251,7 @@
         CALL SLEEFITS(FILE_EXT1,.FALSE.,0,6,.FALSE.,0)           !no answer
         CALL CHECK_TRUE('single HDU with EXTEND=T: pixel values', &
          ALL(IMAGEN(1:NX1,1:NX2,6).EQ.F))
+        CALL CHECK_INT('normal image after RSS: no slices',NSLICEPIX(6),0)
 !------------------------------------------------------------------------------
 ! file with an empty primary HDU (0), one image extension (1) and one
 ! binary table (2)
