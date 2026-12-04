@@ -11,6 +11,9 @@
 !
         INCLUDE 'dimensions.inc'
 !
+        REAL CHAXES
+        PARAMETER (CHAXES=0.8)          !character height of the axis labels
+!
         INTEGER JUST
         INTEGER NX1,NX2,NY1,NY2             !limits of current displayed region
 !delete REAL IMAGEN(NXMAX,NYMAX,NMAXBUFF)
@@ -65,6 +68,11 @@
         ELSE
           CALL PGIMAG(IMAGEN(1,1,NCBUFF),NXMAX,NYMAX,NX1,NX2,NY1,NY2,FG,BG,TR)
         END IF
+! axis labels with character height CHAXES (as the wavelength scale, see
+! WVSCALEBOX), so that the numbers of the X axis leave room for the label
+! written by PLOTVERSION in the lower-right corner of the window
+        CALL PGQCH(OLD_CH)
+        CALL PGSCH(CHAXES)
         IF(LWAVECAL(NCBUFF))THEN
 ! wavelength calibrated image: wavelength scale along the top edge
           CALL PGBOX('IBTSN',0.0,0,'IBCTSN',0.0,0)
@@ -72,6 +80,10 @@
         ELSE
           CALL PGBOX('IBCTSN',0.0,0,'IBCTSN',0.0,0)
         END IF
+        CALL PGSCH(OLD_CH)
+! program name and version (the lower-right corner of the window has been
+! erased by RPGERASW when the image is not redrawn over a previous one)
+        IF(.NOT.LREVERSE) CALL PLOTVERSION
         IF((.NOT.LOVER).OR.(.NOT.LREVERSE))THEN
 ! title with the same character height as in the plot of cuts (SUBPLOT), so
 ! that it does not reach the row of buttons above the image; with the

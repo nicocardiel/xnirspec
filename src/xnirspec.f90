@@ -622,6 +622,10 @@
         CALL BUTTON(163,'z1[/]z2',3)
         CALL BUTTON(164,'BG[:]FG',0)
         CALL BUTTON(164,'BG[:]FG',3)
+!
+! program name and version in the lower-right corner of the window (written
+! again by SUBLOOK each time an image is displayed)
+        CALL PLOTVERSION
 !------------------------------------------------------------------------------
 ! Load images indicated as arguments in the command line
         IF(NIARG.GT.0)THEN

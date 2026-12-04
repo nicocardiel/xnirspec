@@ -116,6 +116,7 @@ pcutgauss.f90 \
 plot3dbars.f90 \
 plotascreg.f90 \
 plotds9reg.f90 \
+plotversion.f90 \
 pmapp.f90 \
 polfit.f90 \
 polfitsig.f90 \
