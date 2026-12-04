@@ -48,7 +48,11 @@
 ! BLKSLICES, see SLICES_COPY) is set for an RSS image: NSLICEPIX=NAXIS2 of
 ! the cube (option -2) or NAXIS1 (option -3), with the slices stacked along
 ! Y (ISLICEAXIS=2), or along X (ISLICEAXIS=1) when IROTATE is +-90 or
-! +-270, and SLICE0=0.5. It is removed for any other image.
+! +-270, and SLICE0=0.5. It is removed for any other image. For an RSS
+! image, the geometry of the original cube (NAXIS1, NAXIS2, NAXIS3,
+! oversampling_slice_width, option -2/-3 and IROTATE; COMMON BLKRSSCUBE,
+! see RSSCUBE_STATUS) is also stored, so that the cube can be rebuilt when
+! saving the buffer (SESCRCUBE).
 !
 ! Wavelength calibration of FITS files (CRPIX1, CRVAL1, CDELT1, with
 ! CTYPE1 and CUNIT1) is read with FITSWAVECAL, and it is only accepted when
@@ -135,6 +139,8 @@
         LOGICAL LEXT         !.TRUE. if the extension is given in FITSFILE
         INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)   !RSS slices of
         REAL SLICE0(NMAXBUFF)                         !each buffer (BLKSLICES)
+        INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)     !geometry of the cube
+        INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF) !of an RSS (BLKRSSCUBE)
         CHARACTER(LEN=LEN(FITSFILE)) BASENAME     !FITSFILE without "[EXT]"
         CHARACTER(LEN=LEN(FITSFILE)) EXTSPEC           !EXT in "file[EXT]"
 !
@@ -150,6 +156,7 @@
         COMMON/BLK_HSTFLUX1/L_PHOTFLAM,L_PHOTZPT,L_EXPTIME !keywords with info
         COMMON/BLK_HSTFLUX2/PHOTFLAM,PHOTZPT,EXPTIME !concerning HST flux cal.
         COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0          !RSS slices
+        COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
 !------------------------------------------------------------------------------
         CALL Initialize_Dynamic_Array_LNULL_
 !------------------------------------------------------------------------------
@@ -745,6 +752,16 @@
               ISLICEAXIS(NEWBUFF)=2
             END IF
             SLICE0(NEWBUFF)=0.5
+            NCUBE(1,NEWBUFF)=NC1
+            NCUBE(2,NEWBUFF)=NC2
+            NCUBE(3,NEWBUFF)=NC3
+            NOVERCUBE(NEWBUFF)=NOVER
+            IF(LRSSX)THEN
+              IOPTCUBE(NEWBUFF)=-3
+            ELSE
+              IOPTCUBE(NEWBUFF)=-2
+            END IF
+            IROTCUBE(NEWBUFF)=IROTATE
           ELSE
             CALL SLICES_CLEAR(NEWBUFF)
           END IF

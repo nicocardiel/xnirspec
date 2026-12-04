@@ -10,6 +10,8 @@
 !   -3, 2, 3 -> SLEEFITS, 3D cube: RSS image with slices along NAXIS1,
 !               oversampling_slice_width=2 rejected (NAXIS2=3), then 3
 !   -2, 2    -> SLEEFITS, 3D cube: RSS image, oversampling_slice_width=2
+!   -2, 2    -> idem, reading the cube rebuilt from the previous RSS image
+!               with SESCRCUBE (round trip)
 !   -2, <empty> -> SLEEFITS, 3D cube with wavelength calibration along
 !               NAXIS3 (CD3_3): RSS image
 !   -2, <empty> -> idem, with IROTATE=180
@@ -30,6 +32,9 @@
 !
 ! Test image: F(J,I) = 100*I + J + 0.25; slice K of the cube is
 ! F(J,I) + 1000*K (the collapsed cube is the sum of the slices).
+!
+! The RSS images are also saved as 3D cubes with SESCRCUBE (FILE_RSSCUBE),
+! which are compared with the original cube (RSSCUBE_STATUS must be 2).
 !------------------------------------------------------------------------------
         PROGRAM FITSIO_INTERACTIVE_DRIVER
         USE TEST_UTILS
@@ -58,6 +63,10 @@
         PARAMETER (FILE_OUT='tmp_fitsio_withhdr.fits')
         PARAMETER (FILE_HDRW='tmp_fitsio_hdrtemplate_wcs.fits')
         PARAMETER (FILE_OUTW='tmp_fitsio_withhdr_wcs.fits')
+        CHARACTER*(*) FILE_RSSCUBE
+        PARAMETER (FILE_RSSCUBE='tmp_fitsio_rsscube.fits')
+        INTEGER RSSCUBE_STATUS
+        REAL CUBEEXP(NX1,NX2,NX3)
 !
         INTEGER I,J,K
         INTEGER ISTATUS,NKEYS,NSPACE,IREADWRITE,IBLOCK
@@ -143,6 +152,9 @@
         CALL CHECK_INT('RSS: pixels per slice',NSLICEPIX(9),NX2)
         CALL CHECK_INT('RSS: slice axis',ISLICEAXIS(9),2)
         CALL CHECK_REAL('RSS: first boundary',SLICE0(9),0.5,0.0,0.0)
+! the cube rebuilt from the RSS image is the original one
+        CALL CHECK_INT('RSS: cube can be rebuilt',RSSCUBE_STATUS(9),2)
+        CALL CHECK_SAVED_CUBE('RSS',9,.FALSE.,CUBE)
 ! RSS image with slices along NAXIS1 and oversampling_slice_width=3 (=NX2):
 ! a single slice, RSS(K,J) = sum over I of CUBE(J,I,K)
         CALL SLEEFITS(FILE_CUBE,.FALSE.,0,12,.FALSE.,0)    !answers: -3, 2, 3
@@ -159,6 +171,13 @@
          NSLICEPIX(12),NX1)
         CALL CHECK_INT('RSS (slices along NAXIS1): slice axis', &
          ISLICEAXIS(12),2)
+! rebuilt cube: each of the 3 pixels of a slice gets RSS(K,J)/3
+        DO J=1,NX1
+          DO K=1,NX3
+            CUBEEXP(J,:,K)=SUM(CUBE(J,1:NX2,K))/3.0
+          END DO
+        END DO
+        CALL CHECK_SAVED_CUBE('RSS (slices along NAXIS1)',12,.FALSE.,CUBEEXP)
 ! RSS image with slices along NAXIS2 and oversampling_slice_width=2: slice
 ! JS contains columns 2*JS-1 and 2*JS, RSS(K,(JS-1)*NX2+I) is their sum
         CALL SLEEFITS(FILE_CUBE,.FALSE.,0,9,.FALSE.,0)        !answers: -2, 2
@@ -176,6 +195,25 @@
         CALL CHECK_TRUE('RSS (oversampling 2) pixel values',LOK)
         CALL CHECK_INT('RSS (oversampling 2): pixels per slice', &
          NSLICEPIX(9),NX2)
+! rebuilt cube: the 2 pixels of a slice get the half of the RSS value
+! (data) or the RSS value divided by SQRT(2) (errors)
+        DO J=1,NX1,2
+          CUBEEXP(J,:,:)=0.5*(CUBE(J,:,:)+CUBE(J+1,:,:))
+          CUBEEXP(J+1,:,:)=CUBEEXP(J,:,:)
+        END DO
+        CALL CHECK_SAVED_CUBE('RSS (oversampling 2), errors',9,.TRUE., &
+         CUBEEXP*SQRT(2.0))
+        CALL CHECK_SAVED_CUBE('RSS (oversampling 2)',9,.FALSE.,CUBEEXP)
+! round trip: the saved cube read again as RSS with oversampling 2 gives
+! back the RSS image
+        CALL SLEEFITS(FILE_RSSCUBE,.FALSE.,0,3,.FALSE.,0)     !answers: -2, 2
+        CALL CHECK_TRUE('RSS (oversampling 2): round trip', &
+         ALL(ABS(IMAGEN(1:NX3,1:NX1*NX2/2,3)-IMAGEN(1:NX3,1:NX1*NX2/2,9)) &
+         .LE.1.E-6*ABS(IMAGEN(1:NX3,1:NX1*NX2/2,9))))
+! a cropped image cannot be saved as a cube
+        NAXIS(2,3)=NAXIS(2,3)-1
+        CALL CHECK_INT('cropped RSS: cube cannot be rebuilt', &
+         RSSCUBE_STATUS(3),1)
 ! cube with celestial WCS along NAXIS1 and NAXIS2 and a linear wavelength
 ! calibration along NAXIS3 given by CD3_3 (no CDELT3), as in FRIDA cubes
         ISTATUS=0
@@ -200,6 +238,8 @@
         CALL CHECK_REAL('RSS CDELT1',CDELT1(10),CD3_3,1.E-6,0.0)
         CALL CHECK_STR('RSS CTYPE1',CTYPE1(10),'WAVE')
         CALL CHECK_STR('RSS CUNIT1',CUNIT1(10),'m')
+        CALL CHECK_SAVED_CUBE('RSS with WCS',10,.FALSE.,CUBE)
+        CALL CHECK_CUBE_WAVECAL('RSS with WCS',.TRUE.)
 ! the same cube with IROTATE=180: X and Y reversed, CRPIX1 -> NX3-CRPIX3+1
 ! and CDELT1 -> -CD3_3
 ! answers: -2, <empty>
@@ -228,6 +268,8 @@
         CALL CHECK_INT('RSS with IROTATE=180: slice axis',ISLICEAXIS(11),2)
         CALL CHECK_REAL('RSS with IROTATE=180: first boundary',SLICE0(11), &
          0.5,0.0,0.0)
+        CALL CHECK_SAVED_CUBE('RSS with IROTATE=180',11,.FALSE.,CUBE)
+        CALL CHECK_CUBE_WAVECAL('RSS with IROTATE=180',.TRUE.)
 ! the same cube with IROTATE=90: the RSS rows become columns, and the
 ! slices are stacked along X (buffer 6 is then used for a normal image,
 ! which must remove the slice information)
@@ -238,6 +280,9 @@
         CALL CHECK_INT('RSS with IROTATE=90: slice axis',ISLICEAXIS(6),1)
         CALL CHECK_REAL('RSS with IROTATE=90: first boundary',SLICE0(6), &
          0.5,0.0,0.0)
+! the wavelength calibration is discarded by SLEEFITS with IROTATE=90
+        CALL CHECK_SAVED_CUBE('RSS with IROTATE=90',6,.FALSE.,CUBE)
+        CALL CHECK_CUBE_WAVECAL('RSS with IROTATE=90',.FALSE.)
 !------------------------------------------------------------------------------
 ! single HDU with EXTEND=T: the extension number is not asked
         ISTATUS=0
@@ -398,6 +443,7 @@
         CALL DELETE_FILE(FILE_OUT)
         CALL DELETE_FILE(FILE_HDRW)
         CALL DELETE_FILE(FILE_OUTW)
+        CALL DELETE_FILE(FILE_RSSCUBE)
         CALL Deallocate_Array_IMAGEN
         CALL Deallocate_Array_IMAGEN_
         CALL Deallocate_Array_LNULL
@@ -431,4 +477,71 @@
         CALL CHECK_INT('CFITSIO status writing template '//TRIM(CTYPE), &
          ISTATUS,0)
         END SUBROUTINE WRITE_TEMPLATE
+!------------------------------------------------------------------------------
+! SUBROUTINE CHECK_SAVED_CUBE(LABEL,NBUFF,LERR,CEXP)
+!
+! Save buffer NBUFF as a 3D cube in FILE_RSSCUBE with SESCRCUBE (LERR: the
+! buffer contains errors), read the file and check that its dimensions are
+! NX1 x NX2 x NX3 and its values those of CEXP (relative tolerance 1E-6).
+!------------------------------------------------------------------------------
+        SUBROUTINE CHECK_SAVED_CUBE(LABEL,NBUFF,LERR,CEXP)
+        CHARACTER*(*) LABEL
+        INTEGER NBUFF
+        LOGICAL LERR
+        REAL CEXP(NX1,NX2,NX3)
+!
+        INTEGER NDIM,NAXESREAD(3)
+        REAL CREAD(NX1,NX2,NX3)
+        LOGICAL LOKSAVE,ANYNUL
+!
+        CALL DELETE_FILE(FILE_RSSCUBE)
+        CALL SESCRCUBE(FILE_RSSCUBE,NBUFF,LERR,LOKSAVE)
+        CALL CHECK_TRUE(LABEL//': cube saved',LOKSAVE)
+        ISTATUS=0
+        CALL FTOPEN(IUNIT,FILE_RSSCUBE,0,IBLOCK,ISTATUS)
+        CALL FTGIDM(IUNIT,NDIM,ISTATUS)
+        CALL FTGISZ(IUNIT,3,NAXESREAD,ISTATUS)
+        CALL FTGPVE(IUNIT,1,1,NX1*NX2*NX3,0.0,CREAD,ANYNUL,ISTATUS)
+        CALL FTCLOS(IUNIT,ISTATUS)
+        CALL CHECK_INT(LABEL//': CFITSIO status reading cube',ISTATUS,0)
+        CALL CHECK_INT(LABEL//': cube NAXIS',NDIM,3)
+        CALL CHECK_TRUE(LABEL//': cube dimensions', &
+         ALL(NAXESREAD.EQ.(/NX1,NX2,NX3/)))
+        CALL CHECK_TRUE(LABEL//': cube values', &
+         ALL(ABS(CREAD-CEXP).LE.1.E-6*ABS(CEXP)))
+        END SUBROUTINE CHECK_SAVED_CUBE
+!------------------------------------------------------------------------------
+! SUBROUTINE CHECK_CUBE_WAVECAL(LABEL,LEXP)
+!
+! Check the wavelength calibration along NAXIS3 of FILE_RSSCUBE: if LEXP,
+! CTYPE3='WAVE', CUNIT3='m', CRPIX3, CRVAL3 and CDELT3=CD3_3 as in
+! FILE_CUBEW; otherwise, CRVAL3 must be absent.
+!------------------------------------------------------------------------------
+        SUBROUTINE CHECK_CUBE_WAVECAL(LABEL,LEXP)
+        CHARACTER*(*) LABEL
+        LOGICAL LEXP
+!
+        REAL VAL
+!
+        ISTATUS=0
+        CALL FTOPEN(IUNIT,FILE_RSSCUBE,0,IBLOCK,ISTATUS)
+        IF(LEXP)THEN
+          CALL FTGKYS(IUNIT,'CTYPE3',CVAL,COMMENT,ISTATUS)
+          CALL CHECK_STR(LABEL//': CTYPE3',CVAL,'WAVE')
+          CALL FTGKYS(IUNIT,'CUNIT3',CVAL,COMMENT,ISTATUS)
+          CALL CHECK_STR(LABEL//': CUNIT3',CVAL,'m')
+          CALL FTGKYE(IUNIT,'CRPIX3',VAL,COMMENT,ISTATUS)
+          CALL CHECK_REAL(LABEL//': CRPIX3',VAL,CRPIX3,1.E-6,0.0)
+          CALL FTGKYE(IUNIT,'CRVAL3',VAL,COMMENT,ISTATUS)
+          CALL CHECK_REAL(LABEL//': CRVAL3',VAL,CRVAL3,1.E-6,0.0)
+          CALL FTGKYE(IUNIT,'CDELT3',VAL,COMMENT,ISTATUS)
+          CALL CHECK_REAL(LABEL//': CDELT3',VAL,CD3_3,1.E-6,0.0)
+          CALL CHECK_INT(LABEL//': CFITSIO status (keywords)',ISTATUS,0)
+        ELSE
+          CALL FTGKYE(IUNIT,'CRVAL3',VAL,COMMENT,ISTATUS)
+          CALL CHECK_INT(LABEL//': no CRVAL3',ISTATUS,202)
+        END IF
+        ISTATUS=0
+        CALL FTCLOS(IUNIT,ISTATUS)
+        END SUBROUTINE CHECK_CUBE_WAVECAL
         END PROGRAM FITSIO_INTERACTIVE_DRIVER

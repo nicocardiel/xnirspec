@@ -2,9 +2,10 @@
 ! SUBROUTINE SLICES_COPY(NFROM,NTO)
 !
 ! Copy the slice information of buffer NFROM (NSLICEPIX, ISLICEAXIS and
-! SLICE0, in the COMMON block BLKSLICES) to buffer NTO. To be used when a
-! new image is stored in buffer NTO with the same pixel geometry as the
-! image in buffer NFROM.
+! SLICE0, in the COMMON block BLKSLICES) to buffer NTO, together with the
+! geometry of the original cube of an RSS image (COMMON block BLKRSSCUBE,
+! see RSSCUBE_STATUS). To be used when a new image is stored in buffer NTO
+! with the same pixel geometry as the image in buffer NFROM.
 !
 ! Parameters
 ! ----------
@@ -29,9 +30,16 @@
         INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
         REAL SLICE0(NMAXBUFF)
         COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0
+        INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
+        INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF)
+        COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
 !------------------------------------------------------------------------------
         IF(NFROM.EQ.NTO) RETURN
         NSLICEPIX(NTO)=NSLICEPIX(NFROM)
         ISLICEAXIS(NTO)=ISLICEAXIS(NFROM)
         SLICE0(NTO)=SLICE0(NFROM)
+        NCUBE(:,NTO)=NCUBE(:,NFROM)
+        NOVERCUBE(NTO)=NOVERCUBE(NFROM)
+        IOPTCUBE(NTO)=IOPTCUBE(NFROM)
+        IROTCUBE(NTO)=IROTCUBE(NFROM)
         END

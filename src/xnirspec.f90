@@ -36,6 +36,7 @@
         INTEGER TRUEBEG
         INTEGER TRUELEN
         INTEGER SYSTEMFUNCTION
+        INTEGER RSSCUBE_STATUS
         INTEGER READILIM
         INTEGER READI
         REAL READF
@@ -159,6 +160,9 @@
         CHARACTER*1 CSAVE               !choose between FITS or REDUCEME format
         CHARACTER*1 CINERR             !determina el tipo de fichero de errores
         CHARACTER*1 CSAVEERR       !determina si salvamos el fichero de errores
+        CHARACTER*1 CSAVE_                 !format chosen for the current save
+        CHARACTER*1 CSAVE3D       !save an RSS image as 2D image (2) or cube (3)
+        INTEGER IRSSCUBE                 !RSSCUBE_STATUS of the buffer to save
         CHARACTER*1 CSURE                      !confirmation for end of program
         CHARACTER*1 CREFINE                      !refine BA or BL line location
         CHARACTER*1 CUPDATE                              !update BA or BL lines
@@ -1272,9 +1276,35 @@
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.2)THEN
             CALL BUTTON(NB,'[s]ave',5)
-            C255=READC('[f/F]its or [r]educeme format (f/F/r/x)',CSAVE,'fFrx')
-            CSAVE=C255(1:1)
-            IF(CSAVE.NE.'x')THEN
+! RSS image obtained from a 3D cube: only FITS format without header
+! template, as the 2D image of the buffer or, if the original cube can be
+! rebuilt (see RSSCUBE_STATUS), as a 3D cube (SESCRCUBE)
+            IRSSCUBE=RSSCUBE_STATUS(NCBUFF)
+            CSAVE3D='2'
+            IF(IRSSCUBE.GT.0)THEN
+              WRITE(*,101) '* This buffer contains an RSS image obtained '// &
+               'from a 3D cube:'
+              WRITE(*,101) '  only FITS format without header template '// &
+               'is available'
+              C255=READC('[f]its format (f/x)','f','fx')
+              CSAVE_=C255(1:1)
+              IF(CSAVE_.EQ.'f')THEN
+                IF(IRSSCUBE.EQ.2)THEN
+                  C255=READC('Save [2]D RSS image or [3]D cube (2/3)','3','23')
+                  CSAVE3D=C255(1:1)
+                ELSE
+                  WRITE(*,101) 'WARNING: the RSS image has been cropped, '// &
+                   'shifted or reversed since it was read:'
+                  WRITE(*,101) 'the original 3D cube cannot be rebuilt '// &
+                   '(the 2D image will be saved)'
+                END IF
+              END IF
+            ELSE
+              C255=READC('[f/F]its or [r]educeme format (f/F/r/x)',CSAVE,'fFrx')
+              CSAVE=C255(1:1)
+              CSAVE_=CSAVE
+            END IF
+            IF(CSAVE_.NE.'x')THEN
               IF(NCBUFF.LE.NMAXBUFF/2)THEN
                 C255=READC('Save error frame (y/n)',CSAVEERR,'yn')
                 CSAVEERR=C255(1:1)
@@ -1284,7 +1314,7 @@
               LOGFILE=.TRUE.
               LOGFILERR=.FALSE.
               DO WHILE(LOGFILE)
-                IF((CSAVE.EQ.'f').OR.(CSAVE.EQ.'F'))THEN
+                IF((CSAVE_.EQ.'f').OR.(CSAVE_.EQ.'F'))THEN
                   OUTFILE=READC_FILE('Output FITS file name (none=EXIT)','*.fits','@')
                 ELSE
                   OUTFILE=READC_FILE('Output REDUCEME file name (none=EXIT)','*.u','@')
@@ -1307,7 +1337,7 @@
                 END IF
               END DO
               IF(.NOT.LOGFILERR)THEN
-                IF(CSAVE.EQ.'F')THEN
+                IF(CSAVE_.EQ.'F')THEN
                   LOGFILE=.FALSE.
                   LOGFILERR=.FALSE.
                   DO WHILE(.NOT.LOGFILE)
@@ -1334,9 +1364,11 @@
               END IF
               IF(.NOT.LOGFILERR)THEN               !the file name is not 'none'
                 WRITE(*,101) 'Writting file...'
-                IF(CSAVE.EQ.'f')THEN
+                IF((CSAVE_.EQ.'f').AND.(CSAVE3D.EQ.'3'))THEN
+                  CALL SESCRCUBE(OUTFILE,NCBUFF,.FALSE.,LOK)
+                ELSEIF(CSAVE_.EQ.'f')THEN
                   CALL SESCRFITS(OUTFILE,NCBUFF,'none')
-                ELSEIF(CSAVE.EQ.'F')THEN
+                ELSEIF(CSAVE_.EQ.'F')THEN
                   CALL SESCRFITS(OUTFILE,NCBUFF,HDRFILE)
                 ELSE
                   CALL SESCRREDU(OUTFILE,NCBUFF,.FALSE.)
@@ -1346,7 +1378,7 @@
                   LOGFILE=.TRUE.
                   CALL GUESSEF(OUTFILE,ERRFILE)
                   DO WHILE(LOGFILE)
-                    IF((CSAVE.EQ.'f').OR.(CSAVE.EQ.'F'))THEN
+                    IF((CSAVE_.EQ.'f').OR.(CSAVE_.EQ.'F'))THEN
                       ERRFILE=READC_FILE('Output FITS error file name',ERRFILE,'@')
                     ELSE
                       ERRFILE=READC_FILE('Output REDUCEME error file name',ERRFILE,'@')
@@ -1366,9 +1398,19 @@
                     END IF
                   END DO
                   WRITE(*,100) 'Writting file...'
-                  IF(CSAVE.EQ.'f')THEN
+                  IF((CSAVE_.EQ.'f').AND.(CSAVE3D.EQ.'3'))THEN
+! the error frame is saved as a cube only if it can also be rebuilt
+                    IF(RSSCUBE_STATUS(NCBUFF+NMAXBUFF/2).EQ.2)THEN
+                      CALL SESCRCUBE(ERRFILE,NCBUFF+NMAXBUFF/2,.TRUE.,LOK)
+                    ELSE
+                      WRITE(*,*)
+                      WRITE(*,101) 'WARNING: the 3D cube cannot be rebuilt '// &
+                       'from the error frame (saving it as a 2D image)'
+                      CALL SESCRFITS(ERRFILE,NCBUFF+NMAXBUFF/2,'none')
+                    END IF
+                  ELSEIF(CSAVE_.EQ.'f')THEN
                     CALL SESCRFITS(ERRFILE,NCBUFF+NMAXBUFF/2,'none')
-                  ELSEIF(CSAVE.EQ.'F')THEN
+                  ELSEIF(CSAVE_.EQ.'F')THEN
                     CALL SESCRFITS(ERRFILE,NCBUFF+NMAXBUFF/2,HDRFILE)
                   ELSE
                     CALL SESCRREDU(ERRFILE,NCBUFF+NMAXBUFF/2,.TRUE.)

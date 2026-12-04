@@ -19,7 +19,10 @@
 !
 ! RSS slice information (BLKSLICES, see SLICES_COPY): #1 and its error
 ! buffer have slices of 3 pixels along Y with a boundary at Y=1.5; #2 has
-! slices of 3 pixels along X with a boundary at X=0.5.
+! slices of 3 pixels along X with a boundary at X=0.5. #1 and its error
+! buffer also store the geometry of an original cube (BLKRSSCUBE: 2 x 2 x 6,
+! option -2, without oversampling or rotation), so that RSSCUBE_STATUS is 2
+! (the cube can be rebuilt) until their pixels are shifted or reversed.
 !
 ! Operations are performed in place on the first selected buffer (#1), using
 ! the second one (#2) when needed. Filters write the result in the second
@@ -63,6 +66,10 @@
         INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
         REAL SLICE0(NMAXBUFF)
         COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0
+        INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
+        INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF)
+        COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
+        INTEGER RSSCUBE_STATUS
 !------------------------------------------------------------------------------
         CALL GET_COMMAND_ARGUMENT(1,CCASE)
         IF(LEN_TRIM(CCASE).EQ.0)THEN
@@ -133,10 +140,16 @@
         NSLICEPIX(1)=3
         ISLICEAXIS(1)=2
         SLICE0(1)=1.5
+        NCUBE(:,1)=(/2,2,NX1/)
+        NOVERCUBE(1)=1
+        IOPTCUBE(1)=-2
+        IROTCUBE(1)=0
         CALL SLICES_COPY(1,NE1)
+        CALL CHECK_INT('RSSCUBE_STATUS #1 initial',RSSCUBE_STATUS(1),2)
         NSLICEPIX(2)=3
         ISLICEAXIS(2)=1
         SLICE0(2)=0.5
+        CALL CHECK_INT('RSSCUBE_STATUS #2 initial',RSSCUBE_STATUS(2),1)
 !------------------------------------------------------------------------------
         CALL SUBIMATH
 !------------------------------------------------------------------------------
@@ -202,6 +215,7 @@
           CALL CHECK_REAL('CRVAL1 #3 copied',CRVAL1(3),5000.0,0.0,0.0)
           CALL CHECK_REAL('CDELT1 #3 copied',CDELT1(3),2.0,0.0,0.0)
           CALL CHECK_SLICES('#3 copied',3,3,1,0.5)
+          CALL CHECK_INT('RSSCUBE_STATUS #3 (copy of #2)',RSSCUBE_STATUS(3),1)
           CALL CHECK_UNCHANGED_2()
 !..............................................................................
         CASE('reverse_x')                           !#3 = #1 reversed along X
@@ -212,6 +226,7 @@
 ! reversed X axis: CRPIX1 -> NAXIS1-CRPIX1+1, CDELT1 -> -CDELT1
           CALL CHECK_WAVECAL('#3',3,.TRUE.,REAL(NX1)-2.0+1.0,6000.0,-1.5)
           CALL CHECK_SLICES('#3 (slices along Y)',3,3,2,1.5)    !unchanged
+          CALL CHECK_INT('RSSCUBE_STATUS #3 (reversed)',RSSCUBE_STATUS(3),1)
 !..............................................................................
         CASE('reverse_y')                           !#3 = #1 reversed along Y
           DO I=1,NX2
@@ -240,6 +255,8 @@
             END DO
           END DO
           CALL CHECK_FILTER_OUTPUT(FEXP)
+! the filter keeps the pixel geometry: the cube can still be rebuilt
+          CALL CHECK_INT('RSSCUBE_STATUS #3 (filtered)',RSSCUBE_STATUS(3),2)
 !..............................................................................
         CASE('bin_expand')            !#3 = #1 binned by 2 along X, expanded
           DO J=1,NX1,2
@@ -282,12 +299,16 @@
         CASE('shift_slices')        !#3 = #1 shifted by +1.5 pixels along Y:
           CALL CHECK_SLICES('#3',3,3,2,3.0)      !boundary at 1.5+1.5=3.0
           CALL CHECK_SLICES('error #3',NE3,3,2,3.0)
+          CALL CHECK_INT('RSSCUBE_STATUS #3 (shifted)',RSSCUBE_STATUS(3),1)
+          CALL CHECK_INT('RSSCUBE_STATUS error #3 (shifted)', &
+           RSSCUBE_STATUS(NE3),1)
 !..............................................................................
         CASE('quad_4_wavecal')    !#1 <- 4 quadrants of #2: no calibration
           CALL CHECK_WAVECAL('#1',1,.FALSE.,1.0,0.0,0.0)
           CALL CHECK_WAVECAL('error #1',NE1,.FALSE.,1.0,0.0,0.0)
           CALL CHECK_SLICES('#1',1,0,2,0.5)                     !no slices
           CALL CHECK_SLICES('error #1',NE1,0,2,0.5)
+          CALL CHECK_INT('RSSCUBE_STATUS #1 (quadrants)',RSSCUBE_STATUS(1),0)
 !..............................................................................
         CASE DEFAULT
           WRITE(*,'(A)') 'FAIL: unknown test case '//TRIM(CCASE)

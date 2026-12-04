@@ -144,6 +144,8 @@ rpgenv.f90 \
 rpgeras.f90 \
 rpgerasb.f90 \
 rpgerasw.f90 \
+rsscube_status.f90 \
+sescrcube.f90 \
 sescrfits.f90 \
 sescrredu.f90 \
 sextractor.f90 \
