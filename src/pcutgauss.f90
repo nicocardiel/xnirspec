@@ -80,7 +80,7 @@
         CALL PGQWIN(XW1,XW2,YW1,YW2)
         CALL PGQCI(OLD_CI)
         CALL PGQLS(OLD_LS)
-        CALL PGSVP(0.05,0.37,0.46,YTOPPLOT)
+        CALL PGSVP(0.05,0.37,YBOTUPPLOT,YTOPPLOT)
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
 !------------------------------------------------------------------------------
 ! select the regions (two clicks each); every click is marked with a

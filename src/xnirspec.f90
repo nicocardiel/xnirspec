@@ -630,14 +630,14 @@
         CALL BUTTON(49,'err #5',0)
         CALL BUTTON(50,'err #6',0)
 !
-        CALL BUTTON(161,'zoom',0)
-        CALL BUTTON(161,'zoom',3)
-        CALL BUTTON(162,'min[,]max',0)
-        CALL BUTTON(162,'min[,]max',3)
-        CALL BUTTON(163,'z1[/]z2',0)
-        CALL BUTTON(163,'z1[/]z2',3)
-        CALL BUTTON(164,'BG[:]FG',0)
-        CALL BUTTON(164,'BG[:]FG',3)
+        CALL BUTTON(171,'zoom',0)
+        CALL BUTTON(171,'zoom',3)
+        CALL BUTTON(172,'min[,]max',0)
+        CALL BUTTON(172,'min[,]max',3)
+        CALL BUTTON(173,'z1[/]z2',0)
+        CALL BUTTON(173,'z1[/]z2',3)
+        CALL BUTTON(174,'BG[:]FG',0)
+        CALL BUTTON(174,'BG[:]FG',3)
 !
 ! program name and version in the lower-right corner of the window (written
 ! again by SUBLOOK each time an image is displayed)
@@ -791,8 +791,8 @@
                      '          '// & !13
                      '          '// & !14
                      '          '// & !15
-                     ' ,/:      '// & !16
-                     '          '// & !17
+                     '          '// & !16
+                     ' ,/:      '// & !17
                      '          '// & !18
                      '          '// & !19
                      '          '// & !20
@@ -2902,7 +2902,7 @@
             END IF
             CALL BUTTON(NB,TRIM(CPALETTE(NPALETTE)),0)
 !------------------------------------------------------------------------------
-          ELSEIF(NB.EQ.161)THEN
+          ELSEIF(NB.EQ.171)THEN
             CALL BUTTON(NB,'zoom',5)
             CALL ZOOMHISTOG(BG,FG)
             CALL SUBLOOK(.TRUE.,NCBUFF,.FALSE.)
@@ -2920,7 +2920,7 @@
             CALL BUTTON(NB,'zoom',0)
             CALL BUTTON(NB,'zoom',NCOLOR3)
 !------------------------------------------------------------------------------
-          ELSEIF(NB.EQ.162)THEN
+          ELSEIF(NB.EQ.172)THEN
             CALL BUTTON(NB,'min[,]max',5)
             CALL STATISTIC(NCBUFF,NX1,NX2,NY1,NY2,.FALSE.,.FALSE.,.TRUE.,0.0,.FALSE.)
             IF(FMIN.NE.FMAX)THEN
@@ -2944,7 +2944,7 @@
             CALL BUTTON(NB,'min[,]max',0)
             CALL BUTTON(NB,'min[,]max',NCOLOR3)
 !------------------------------------------------------------------------------
-          ELSEIF(NB.EQ.163)THEN
+          ELSEIF(NB.EQ.173)THEN
             CALL BUTTON(NB,'z1[/]z2',5)
             IF(NFRAMES(NCBUFF).GT.1)THEN
               CALL STATISTICB9(NFRAMES(NCBUFF),NCBUFF,FMEAN,FSIGMA)
@@ -2978,7 +2978,7 @@
             CALL BUTTON(NB,'z1[/]z2',0)
             CALL BUTTON(NB,'z1[/]z2',NCOLOR3)
 !------------------------------------------------------------------------------
-          ELSEIF(NB.EQ.164)THEN
+          ELSEIF(NB.EQ.174)THEN
             CALL BUTTON(NB,'BG[:]FG',5)
             WRITE(CDUMMY,*) BG
             BG=READF('New BG',CDUMMY)

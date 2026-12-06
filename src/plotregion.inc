@@ -10,3 +10,19 @@
 ! the regions of the figures below them (see DRAWPANELS)
         REAL YBUTTBAR
         PARAMETER (YBUTTBAR=0.76)
+! Left column of figures: the upper region (1D cuts, IFU image) goes from
+! YLEFTSPLIT to YBUTTBAR, with the plots from YBOTUPPLOT to YTOPPLOT; the
+! lower region (histogram) goes from 0 to YLEFTSPLIT and contains the row
+! of buttons 171-174 (Y 0.28 to 0.32) and, below it, the histogram, whose
+! erased area ends at YHISTOERASE and whose plot ends at YTOPHISTO.
+! YLEFTSPLIT is just above the buttons, so that the 3D border of the lower
+! region (DRAWPANELS, two 1-pixel lines inside it) lies a couple of pixels
+! above their top edge
+        REAL YLEFTSPLIT,YBOTUPPLOT
+        PARAMETER (YLEFTSPLIT=0.325)
+! below the 1D cuts there are only the numeric labels and the X-axis label
+! of PGLABEL (3.2 character heights of 0.8, i.e. 0.064 in NDC), plus a
+! small margin above the border of the region
+        PARAMETER (YBOTUPPLOT=YLEFTSPLIT+0.075)
+        REAL YHISTOERASE,YTOPHISTO
+        PARAMETER (YHISTOERASE=0.277,YTOPHISTO=0.26)

@@ -429,14 +429,14 @@
           NCOLOR3=-4-1
           CALL RPGERASW(0.00,0.40,0.32,0.38,0)
           CALL RPGERASW(0.00,0.40,0.00,0.32,0)
-          CALL BUTTON(161,'zoom',0)
-          CALL BUTTON(161,'zoom',NCOLOR3)
-          CALL BUTTON(162,'min[,]max',0)
-          CALL BUTTON(162,'min[,]max',NCOLOR3)
-          CALL BUTTON(163,'z1[/]z2',0)
-          CALL BUTTON(163,'z1[/]z2',NCOLOR3)
-          CALL BUTTON(164,'BG[:]FG',0)
-          CALL BUTTON(164,'BG[:]FG',NCOLOR3)
+          CALL BUTTON(171,'zoom',0)
+          CALL BUTTON(171,'zoom',NCOLOR3)
+          CALL BUTTON(172,'min[,]max',0)
+          CALL BUTTON(172,'min[,]max',NCOLOR3)
+          CALL BUTTON(173,'z1[/]z2',0)
+          CALL BUTTON(173,'z1[/]z2',NCOLOR3)
+          CALL BUTTON(174,'BG[:]FG',0)
+          CALL BUTTON(174,'BG[:]FG',NCOLOR3)
           CALL HISTOGRAM(NBUFF)
         END IF
 !------------------------------------------------------------------------------

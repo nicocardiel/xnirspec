@@ -103,7 +103,7 @@
         CALL PGQCH(OLD_CH)
 ! definimos nueva region de dibujo para el plot
         CALL PGSCH(0.8)
-        CALL PGSVP(0.05,0.37,0.46,YTOPPLOT)
+        CALL PGSVP(0.05,0.37,YBOTUPPLOT,YTOPPLOT)
 ! definimos las nuevas coordenadas
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
 !------------------------------------------------------------------------------
@@ -200,7 +200,7 @@
         END IF
 !------------------------------------------------------------------------------
 ! borramos plot previo
-        CALL RPGERASW(0.00,0.40,0.38,0.76,0)
+        CALL RPGERASW(0.00,0.40,YLEFTSPLIT,0.76,0)
 ! dibujamos caja y datos
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
         CALL PGBOX('BCTSN',0.0,0,'BCTSN',0.0,0)

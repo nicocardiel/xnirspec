@@ -3138,11 +3138,11 @@
         ELSE
           NSYMB=1
 ! borramos plot previo
-          CALL RPGERASW(0.00,0.40,0.38,0.76,0)
+          CALL RPGERASW(0.00,0.40,YLEFTSPLIT,0.76,0)
           CALL IFU_HIDE                !the IFU image (if any) is overwritten
           CALL PGSCH(0.6)
 ! definimos nueva region de dibujo para el plot #1
-          CALL PGSVP(0.05,0.21,0.46,YTOPPLOT)
+          CALL PGSVP(0.05,0.21,YBOTUPPLOT,YTOPPLOT)
         END IF
 ! dibujamos caja y datos
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
@@ -3194,7 +3194,7 @@
         IF(CPOST.EQ.'y')THEN
           CALL PGSVP(0.50,0.90,0.15,0.85)
         ELSE
-          CALL PGSVP(0.21,0.37,0.46,YTOPPLOT)
+          CALL PGSVP(0.21,0.37,YBOTUPPLOT,YTOPPLOT)
         END IF
 ! dibujamos caja y datos
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)

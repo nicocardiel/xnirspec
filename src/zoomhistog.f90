@@ -3,6 +3,7 @@
 ! Hace un zoom en el histograma
         SUBROUTINE ZOOMHISTOG(BG,FG)
         IMPLICIT NONE
+        INCLUDE 'plotregion.inc'           !YHISTOERASE,YTOPHISTO
         REAL BG,FG
 !
         REAL XV1,XV2,YV1,YV2
@@ -19,7 +20,7 @@
         CALL PGQWIN(XW1,XW2,YW1,YW2)
 !------------------------------------------------------------------------------
 ! definimos la region de dibujo para el histograma
-        CALL PGSVP(0.05,0.37,0.08,0.30)
+        CALL PGSVP(0.05,0.37,0.08,YTOPHISTO)
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
 !
         CALL PGSCI(5)

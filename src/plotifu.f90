@@ -37,6 +37,12 @@
 !
         REAL XV1IFU,XV2IFU             !NDC limits of the IFU image viewport
         PARAMETER (XV1IFU=0.07,XV2IFU=0.31)
+! the bottom of the viewport is lower than that of the 1D cuts (YBOTUPPLOT),
+! using the space down to the border of the panel (YLEFTSPLIT): below the
+! image there are only the numeric labels and the NAXIS1 label (2.5
+! character heights of 0.8, i.e. 0.05 in NDC), plus a small margin
+        REAL YV1IFU
+        PARAMETER (YV1IFU=YLEFTSPLIT+0.06)
         REAL XGAPBAR,XWIDBAR   !gap and width (NDC) of the colour bar
         PARAMETER (XGAPBAR=0.008,XWIDBAR=0.015)
         INTEGER NRAMP                   !number of levels in the colour bar
@@ -79,9 +85,9 @@
         CALL PGQCH(OLD_CH)
         CALL PGQCI(OLD_CI)
 ! same area as the 1D cuts (SUBPLOT)
-        CALL RPGERASW(0.00,0.40,0.38,0.76,0)
+        CALL RPGERASW(0.00,0.40,YLEFTSPLIT,0.76,0)
         CALL PGSCH(0.8)
-        CALL PGSVP(XV1IFU,XV2IFU,0.46,YTOPPLOT)
+        CALL PGSVP(XV1IFU,XV2IFU,YV1IFU,YTOPPLOT)
         CALL PGWNAD(0.5,REAL(NC1)+0.5,0.5,REAL(NC2)+0.5)
         CALL PGIMAG(FIFU,NC1,NC2,1,NC1,1,NC2,FG,BG,TR)  !as in SUBLOOK
         CALL PGSCI(1)

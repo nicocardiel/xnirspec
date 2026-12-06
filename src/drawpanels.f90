@@ -3,13 +3,13 @@
 !
 ! Draw the sunken 3D border of the three figure panels below the rows of
 ! buttons 1 to 60: 1D cuts or IFU image (upper left), histogram (lower
-! left, including the row of buttons 161-164) and main image (right).
+! left, including the row of buttons 171-174) and main image (right).
 !
 ! Notes
 ! -----
 ! Panels in normalized device coordinates (NDC): upper left X 0-0.40,
-! Y 0.38-YBUTTBAR; lower left X 0-0.40, Y 0-0.38; right X 0.40-1,
-! Y 0-YBUTTBAR. Each edge is drawn as two adjacent 1-pixel lines inside
+! Y YLEFTSPLIT-YBUTTBAR; lower left X 0-0.40, Y 0-YLEFTSPLIT; right
+! X 0.40-1, Y 0-YBUTTBAR. Each edge is drawn as two adjacent 1-pixel lines inside
 ! the panel (the pixel size in NDC is obtained from PGQVSZ), with the
 ! greys defined by RPGBEGOK for the buttons and suited to the black
 ! background: dark (14, 0.3) and medium (12, 0.5) on the top and left
@@ -37,8 +37,8 @@
 !
         DATA PX1/0.00,0.00,0.40/
         DATA PX2/0.40,0.40,1.00/
-        DATA PY1/0.38,0.00,0.00/
-        DATA PY2/YBUTTBAR,0.38,YBUTTBAR/
+        DATA PY1/YLEFTSPLIT,0.00,0.00/
+        DATA PY2/YBUTTBAR,YLEFTSPLIT,YBUTTBAR/
 !------------------------------------------------------------------------------
         CALL PGBBUF
         CALL PGQVP(0,XV1,XV2,YV1,YV2)

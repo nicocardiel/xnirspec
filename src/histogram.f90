@@ -5,6 +5,7 @@
         SUBROUTINE HISTOGRAM(NBUFF)
         USE Dynamic_Array_IMAGEN
         IMPLICIT NONE
+        INCLUDE 'plotregion.inc'           !YHISTOERASE,YTOPHISTO
         INCLUDE 'interface_imagen.inc'
 ! subroutine argument
         INTEGER NBUFF
@@ -109,9 +110,9 @@
 !------------------------------------------------------------------------------
         CALL PGBBUF
 ! borramos histograma previo
-        CALL RPGERASW(0.00,0.40,0.00,0.317,0)
+        CALL RPGERASW(0.00,0.40,0.00,YHISTOERASE,0)
 ! definimos nueva region de dibujo para el histograma
-        CALL PGSVP(0.05,0.37,0.08,0.30)
+        CALL PGSVP(0.05,0.37,0.08,YTOPHISTO)
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
         CALL PGSCH(0.8)
         CALL PGBOX('BCTSN',0.0,0,'BCTSN',0.0,0)
