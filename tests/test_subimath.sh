@@ -84,8 +84,9 @@ run_case bin_expand          @86 @147 @88 @109 b x 2 @217
 # wavelength calibration of the result: shifted (CRPIX1 + offset) and removed
 # when the pixels are rearranged in quadrants
 run_case shift_wavecal       @86 @187 @88 @109 1.5 0 @217
-# RSS slice boundaries shifted with the image (+1.5 pixels along Y)
-run_case shift_slices        @86 @187 @88 @109 0 1.5 @217
+# RSS slice boundaries shifted with the image (+4.5 pixels along Y, more
+# than one slice, so that the slice numbering is corrected)
+run_case shift_slices        @86 @187 @88 @109 0 4.5 @217
 run_case quad_4_wavecal      @86 @157 @99 @217
 # mean X-cut (1) of #2 with mask value -999, rows 1 to 4 (0 ends the list)
 run_case xcut_mask           @86 @107 @88 @128 @99 1 y -999 1 4 0 @217

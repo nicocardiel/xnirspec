@@ -19,7 +19,10 @@
 ! Notes
 ! -----
 ! SLICE0 is kept in the interval [0.5,NSLICEPIX+0.5) (the boundaries are
-! periodic), to avoid an unbounded growth after many shifts.
+! periodic), to avoid an unbounded growth after many shifts. When it is
+! moved by Q*NSLICEPIX, the index K of each band changes by Q, so ISLICE1
+! (COMMON block BLKSLICENUM, see SLICES_COPY) is corrected to keep the
+! original number of each slice.
 !------------------------------------------------------------------------------
         SUBROUTINE SLICES_SHIFT(NBUFF,XSHIFT,YSHIFT)
         IMPLICIT NONE
@@ -34,6 +37,11 @@
         INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
         INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF)
         COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
+        INTEGER NSLICES(NMAXBUFF),ISLICE1(NMAXBUFF),ISLICEDIR(NMAXBUFF)
+        COMMON/BLKSLICENUM/NSLICES,ISLICE1,ISLICEDIR
+!
+        INTEGER Q
+        REAL SNEW
 !------------------------------------------------------------------------------
         IF(NSLICEPIX(NBUFF).LE.0) RETURN
         IF((XSHIFT.NE.0.0).OR.(YSHIFT.NE.0.0)) NCUBE(:,NBUFF)=0
@@ -42,5 +50,9 @@
         ELSE
           SLICE0(NBUFF)=SLICE0(NBUFF)+YSHIFT
         END IF
-        SLICE0(NBUFF)=0.5+MODULO(SLICE0(NBUFF)-0.5,REAL(NSLICEPIX(NBUFF)))
+! boundary C=SLICE0+K*N=SNEW+(K+Q)*N: band K is now band K+Q
+        SNEW=0.5+MODULO(SLICE0(NBUFF)-0.5,REAL(NSLICEPIX(NBUFF)))
+        Q=NINT((SLICE0(NBUFF)-SNEW)/REAL(NSLICEPIX(NBUFF)))
+        SLICE0(NBUFF)=SNEW
+        ISLICE1(NBUFF)=ISLICE1(NBUFF)-ISLICEDIR(NBUFF)*Q
         END

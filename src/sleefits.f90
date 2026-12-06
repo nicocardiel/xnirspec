@@ -52,7 +52,10 @@
 ! image, the geometry of the original cube (NAXIS1, NAXIS2, NAXIS3,
 ! oversampling_slice_width, option -2/-3 and IROTATE; COMMON BLKRSSCUBE,
 ! see RSSCUBE_STATUS) is also stored, so that the cube can be rebuilt when
-! saving the buffer (SESCRCUBE).
+! saving the buffer (SESCRCUBE). The slices are also numbered (COMMON
+! BLKSLICENUM, see SLICES_COPY): slice 1 is the first one of the cube, at
+! the bottom of the RSS image (on the left with IROTATE=270 or -90), or at
+! the top with IROTATE=+-180 (on the right with IROTATE=90 or -270).
 !
 ! Wavelength calibration of FITS files (CRPIX1, CRVAL1, CDELT1, with
 ! CTYPE1 and CUNIT1) is read with FITSWAVECAL, and it is only accepted when
@@ -141,6 +144,8 @@
         REAL SLICE0(NMAXBUFF)                         !each buffer (BLKSLICES)
         INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)     !geometry of the cube
         INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF) !of an RSS (BLKRSSCUBE)
+        INTEGER NSLICES(NMAXBUFF),ISLICE1(NMAXBUFF)    !numbering of the slices
+        INTEGER ISLICEDIR(NMAXBUFF)                        !(BLKSLICENUM)
         CHARACTER(LEN=LEN(FITSFILE)) BASENAME     !FITSFILE without "[EXT]"
         CHARACTER(LEN=LEN(FITSFILE)) EXTSPEC           !EXT in "file[EXT]"
 !
@@ -157,6 +162,7 @@
         COMMON/BLK_HSTFLUX2/PHOTFLAM,PHOTZPT,EXPTIME !concerning HST flux cal.
         COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0          !RSS slices
         COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
+        COMMON/BLKSLICENUM/NSLICES,ISLICE1,ISLICEDIR      !slice numbers
 !------------------------------------------------------------------------------
         CALL Initialize_Dynamic_Array_LNULL_
 !------------------------------------------------------------------------------
@@ -762,6 +768,19 @@
               IOPTCUBE(NEWBUFF)=-2
             END IF
             IROTCUBE(NEWBUFF)=IROTATE
+! slice numbers: the band between the boundaries SLICE0+K*NSLICEPIX and
+! SLICE0+(K+1)*NSLICEPIX is slice ISLICE1+ISLICEDIR*K; slice 1 (RSS rows 1
+! to NSLICEPIX) is in the band K=0 unless the rows are reversed (IROTATE
+! +-180, or 90/-270, which turns row IY into column NYRSS-IY+1)
+            NSLICES(NEWBUFF)=NAXIS_(2)/NSLICEPIX(NEWBUFF)
+            IF((IROTATE.EQ.180).OR.(IROTATE.EQ.-180).OR. &
+             (IROTATE.EQ.90).OR.(IROTATE.EQ.-270))THEN
+              ISLICE1(NEWBUFF)=NSLICES(NEWBUFF)
+              ISLICEDIR(NEWBUFF)=-1
+            ELSE
+              ISLICE1(NEWBUFF)=1
+              ISLICEDIR(NEWBUFF)=1
+            END IF
           ELSE
             CALL SLICES_CLEAR(NEWBUFF)
           END IF

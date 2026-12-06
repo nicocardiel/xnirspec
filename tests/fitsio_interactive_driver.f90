@@ -97,6 +97,8 @@
         INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
         REAL SLICE0(NMAXBUFF)
         COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0
+        INTEGER NSLICES(NMAXBUFF),ISLICE1(NMAXBUFF),ISLICEDIR(NMAXBUFF)
+        COMMON/BLKSLICENUM/NSLICES,ISLICE1,ISLICEDIR
 !------------------------------------------------------------------------------
         CALL Initialize_Dynamic_Array_IMAGEN
         CALL Initialize_Dynamic_Array_IMAGEN_
@@ -152,6 +154,10 @@
         CALL CHECK_INT('RSS: pixels per slice',NSLICEPIX(9),NX2)
         CALL CHECK_INT('RSS: slice axis',ISLICEAXIS(9),2)
         CALL CHECK_REAL('RSS: first boundary',SLICE0(9),0.5,0.0,0.0)
+! NX1 slices, slice 1 at the bottom
+        CALL CHECK_INT('RSS: number of slices',NSLICES(9),NX1)
+        CALL CHECK_INT('RSS: number of the first band',ISLICE1(9),1)
+        CALL CHECK_INT('RSS: numbering direction',ISLICEDIR(9),1)
 ! the cube rebuilt from the RSS image is the original one
         CALL CHECK_INT('RSS: cube can be rebuilt',RSSCUBE_STATUS(9),2)
         CALL CHECK_SAVED_CUBE('RSS',9,.FALSE.,CUBE)
@@ -195,6 +201,8 @@
         CALL CHECK_TRUE('RSS (oversampling 2) pixel values',LOK)
         CALL CHECK_INT('RSS (oversampling 2): pixels per slice', &
          NSLICEPIX(9),NX2)
+        CALL CHECK_INT('RSS (oversampling 2): number of slices', &
+         NSLICES(9),NX1/2)
 ! rebuilt cube: the 2 pixels of a slice get the half of the RSS value
 ! (data) or the RSS value divided by SQRT(2) (errors)
         DO J=1,NX1,2
@@ -268,6 +276,11 @@
         CALL CHECK_INT('RSS with IROTATE=180: slice axis',ISLICEAXIS(11),2)
         CALL CHECK_REAL('RSS with IROTATE=180: first boundary',SLICE0(11), &
          0.5,0.0,0.0)
+! rows reversed: slice 1 at the top (the bottom band is slice NX1)
+        CALL CHECK_INT('RSS with IROTATE=180: number of the first band', &
+         ISLICE1(11),NX1)
+        CALL CHECK_INT('RSS with IROTATE=180: numbering direction', &
+         ISLICEDIR(11),-1)
         CALL CHECK_SAVED_CUBE('RSS with IROTATE=180',11,.FALSE.,CUBE)
         CALL CHECK_CUBE_WAVECAL('RSS with IROTATE=180',.TRUE.)
 ! the same cube with IROTATE=90: the RSS rows become columns, and the
@@ -280,6 +293,11 @@
         CALL CHECK_INT('RSS with IROTATE=90: slice axis',ISLICEAXIS(6),1)
         CALL CHECK_REAL('RSS with IROTATE=90: first boundary',SLICE0(6), &
          0.5,0.0,0.0)
+! RSS row IY becomes column NX1*NX2-IY+1: slice 1 on the right
+        CALL CHECK_INT('RSS with IROTATE=90: number of the first band', &
+         ISLICE1(6),NX1)
+        CALL CHECK_INT('RSS with IROTATE=90: numbering direction', &
+         ISLICEDIR(6),-1)
 ! the wavelength calibration is discarded by SLEEFITS with IROTATE=90
         CALL CHECK_SAVED_CUBE('RSS with IROTATE=90',6,.FALSE.,CUBE)
         CALL CHECK_CUBE_WAVECAL('RSS with IROTATE=90',.FALSE.)

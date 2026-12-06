@@ -4,9 +4,11 @@
 ! Remove the slice information of buffer NBUFF (NSLICEPIX=0, ISLICEAXIS=2,
 ! SLICE0=0.5; COMMON block BLKSLICES, see SLICES_COPY) and the geometry of
 ! the original cube (NCUBE=0, NOVERCUBE=1, IOPTCUBE=0, IROTCUBE=0; COMMON
-! block BLKRSSCUBE, see RSSCUBE_STATUS). To be used when a
-! new image that is not an RSS image with the slice geometry of a previous
-! one is stored in the buffer. With NBUFF=0, all the buffers are cleared.
+! block BLKRSSCUBE, see RSSCUBE_STATUS), and the numbering of the slices
+! (NSLICES=0, ISLICE1=1, ISLICEDIR=1; COMMON block BLKSLICENUM). To be
+! used when a new image that is not an RSS image with the slice geometry
+! of a previous one is stored in the buffer. With NBUFF=0, all the buffers
+! are cleared.
 !
 ! Parameters
 ! ----------
@@ -26,6 +28,8 @@
         INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
         INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF)
         COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
+        INTEGER NSLICES(NMAXBUFF),ISLICE1(NMAXBUFF),ISLICEDIR(NMAXBUFF)
+        COMMON/BLKSLICENUM/NSLICES,ISLICE1,ISLICEDIR
 !------------------------------------------------------------------------------
         IF(NBUFF.EQ.0)THEN
           N1=1
@@ -41,4 +45,7 @@
         NOVERCUBE(N1:N2)=1
         IOPTCUBE(N1:N2)=0
         IROTCUBE(N1:N2)=0
+        NSLICES(N1:N2)=0
+        ISLICE1(N1:N2)=1
+        ISLICEDIR(N1:N2)=1
         END

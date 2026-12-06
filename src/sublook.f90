@@ -27,6 +27,9 @@
         LOGICAL LASCREG(NMAXBUFF)
         REAL CRPIX1(NMAXBUFF),CRVAL1(NMAXBUFF),CDELT1(NMAXBUFF)
         LOGICAL LWAVECAL(NMAXBUFF)
+        INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
+        REAL SLICE0(NMAXBUFF)
+        LOGICAL LTOPNUM        !slice numbers written above the image
 ! common blocks
 !delete COMMON/BLKIMAGEN1/IMAGEN             !imagen FITS leida en formato REAL
         COMMON/BLKBGFG/BG,FG
@@ -38,6 +41,7 @@
         COMMON/BLKPALETTE/NPALETTE
         COMMON/BLKWAVECAL1/CRPIX1,CRVAL1,CDELT1         !wavelength calibration
         COMMON/BLKWAVECAL2/LWAVECAL
+        COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0              !RSS slices
 !------------------------------------------------------------------------------
         TR(1)=0.
         TR(2)=1.
@@ -57,9 +61,16 @@
 ! the image is redrawn over the previous one (e.g. another buffer of the
 ! same size): erase the strip between the top edge of the image and the
 ! row of buttons, which holds the title or the wavelength scale of the
-! previous image (both are drawn again below)
+! previous image (both are drawn again below), and the margins on the
+! left, right and below the image, which may hold the slice numbers of
+! the previous image (PLOTSLICES) and are redrawn below with the axis
+! labels; the label of PLOTVERSION, in the lower-right corner, is redrawn
+! below
           CALL PGQVP(0,XV1,XV2,YV1,YV2)
           CALL RPGERASW(0.4,1.0,YV2,0.76,0)
+          CALL RPGERASW(0.4,XV1,0.0,YV2,0)
+          CALL RPGERASW(XV2,1.0,0.0,YV2,0)
+          CALL RPGERASW(XV1,XV2,0.0,YV1,0)
         END IF
         IF(LREVERSE)THEN
           CALL PALETTE(4)                                   !gray scale
@@ -73,7 +84,12 @@
 ! axis labels with character height CHAXES (as the wavelength scale, see
 ! WVSCALEBOX), so that the numbers of the X axis leave room for the label
 ! written by PLOTVERSION in the lower-right corner of the window
-! (tick marks drawn inside the image, as those of the wavelength scale)
+! (tick marks drawn inside the image, as those of the wavelength scale).
+! The numbers of the slices of an RSS image (PLOTSLICES) are written on
+! the right side (slices stacked along Y) or above the image (along X,
+! without wavelength calibration: LTOPNUM), where PGBOX writes no labels
+        LTOPNUM=((NSLICEPIX(NCBUFF).GT.0).AND.(ISLICEAXIS(NCBUFF).EQ.1).AND. &
+         (.NOT.LWAVECAL(NCBUFF)))
         CALL PGQCH(OLD_CH)
         CALL PGSCH(CHAXES)
         IF(LWAVECAL(NCBUFF))THEN
@@ -97,7 +113,8 @@
           CALL PGQCH(OLD_CH)
           CALL PGSCH(0.8)
           CALL PGSCI(5)
-          IF(LWAVECAL(NCBUFF))THEN
+          IF(LWAVECAL(NCBUFF).OR.LTOPNUM)THEN
+! (also inside the image when the slice numbers are written on top)
             CALL PGMTXT('T',-1.5,0.02,0.0,INFILE(NCBUFF))
           ELSE
             CALL PGMTXT('T',1.0,0.5,0.5,INFILE(NCBUFF))

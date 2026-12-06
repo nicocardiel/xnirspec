@@ -19,7 +19,10 @@
 !
 ! RSS slice information (BLKSLICES, see SLICES_COPY): #1 and its error
 ! buffer have slices of 3 pixels along Y with a boundary at Y=1.5; #2 has
-! slices of 3 pixels along X with a boundary at X=0.5. #1 and its error
+! slices of 3 pixels along X with a boundary at X=0.5. Slice numbering
+! (BLKSLICENUM): #1 has 2 slices, the band [-1.5,1.5] (row 1) is slice 1
+! and [1.5,4.5] (rows 2 to 4) is slice 2 (ISLICE1=2 for the band K=0);
+! #2 has 2 slices numbered from the left. #1 and its error
 ! buffer also store the geometry of an original cube (BLKRSSCUBE: 2 x 2 x 6,
 ! option -2, without oversampling or rotation), so that RSSCUBE_STATUS is 2
 ! (the cube can be rebuilt) until their pixels are shifted or reversed.
@@ -66,6 +69,8 @@
         INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
         REAL SLICE0(NMAXBUFF)
         COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0
+        INTEGER NSLICES(NMAXBUFF),ISLICE1(NMAXBUFF),ISLICEDIR(NMAXBUFF)
+        COMMON/BLKSLICENUM/NSLICES,ISLICE1,ISLICEDIR
         INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
         INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF)
         COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
@@ -140,6 +145,9 @@
         NSLICEPIX(1)=3
         ISLICEAXIS(1)=2
         SLICE0(1)=1.5
+        NSLICES(1)=2
+        ISLICE1(1)=2
+        ISLICEDIR(1)=1
         NCUBE(:,1)=(/2,2,NX1/)
         NOVERCUBE(1)=1
         IOPTCUBE(1)=-2
@@ -149,6 +157,9 @@
         NSLICEPIX(2)=3
         ISLICEAXIS(2)=1
         SLICE0(2)=0.5
+        NSLICES(2)=2
+        ISLICE1(2)=1
+        ISLICEDIR(2)=1
         CALL CHECK_INT('RSSCUBE_STATUS #2 initial',RSSCUBE_STATUS(2),1)
 !------------------------------------------------------------------------------
         CALL SUBIMATH
@@ -215,6 +226,7 @@
           CALL CHECK_REAL('CRVAL1 #3 copied',CRVAL1(3),5000.0,0.0,0.0)
           CALL CHECK_REAL('CDELT1 #3 copied',CDELT1(3),2.0,0.0,0.0)
           CALL CHECK_SLICES('#3 copied',3,3,1,0.5)
+          CALL CHECK_SLICENUM('#3 copied',3,2,1,1)
           CALL CHECK_INT('RSSCUBE_STATUS #3 (copy of #2)',RSSCUBE_STATUS(3),1)
           CALL CHECK_UNCHANGED_2()
 !..............................................................................
@@ -237,6 +249,9 @@
 ! the boundary at Y=1.5 moves to NX2+1-1.5=3.5, i.e. boundaries at
 ! 0.5+3*K (SLICE0=0.5)
           CALL CHECK_SLICES('#3 mirrored',3,3,2,0.5)
+! old slice 2 (rows 2-4) is now in rows 1-3 (band K=0) and old slice 1
+! (row 1) in row 4: numbers 2 for K=0, decreasing upwards
+          CALL CHECK_SLICENUM('#3 mirrored',3,2,2,-1)
 !..............................................................................
         CASE('reverse_y_region')   !#3 = #1 reversed along Y in rows 2 to 4:
           CALL CHECK_SLICES('#3',3,0,2,0.5)  !the slices are no longer periodic
@@ -296,9 +311,11 @@
           CALL CHECK_WAVECAL('error #3',NE3,.TRUE.,3.5,6000.0,1.5)
           CALL CHECK_SLICES('#3 (slices along Y)',3,3,2,1.5)    !unchanged
 !..............................................................................
-        CASE('shift_slices')        !#3 = #1 shifted by +1.5 pixels along Y:
-          CALL CHECK_SLICES('#3',3,3,2,3.0)      !boundary at 1.5+1.5=3.0
+        CASE('shift_slices')        !#3 = #1 shifted by +4.5 pixels along Y:
+          CALL CHECK_SLICES('#3',3,3,2,3.0)  !boundary at 1.5+4.5=6.0 -> 3.0
           CALL CHECK_SLICES('error #3',NE3,3,2,3.0)
+! the band starting at 6.0 (old K=0, slice 2) is now K=1: ISLICE1=1
+          CALL CHECK_SLICENUM('#3 shifted',3,2,1,1)
           CALL CHECK_INT('RSSCUBE_STATUS #3 (shifted)',RSSCUBE_STATUS(3),1)
           CALL CHECK_INT('RSSCUBE_STATUS error #3 (shifted)', &
            RSSCUBE_STATUS(NE3),1)
@@ -415,6 +432,20 @@
         CALL CHECK_INT('ISLICEAXIS '//LABEL,ISLICEAXIS(NBUFF),IAXISEXP)
         CALL CHECK_REAL('SLICE0 '//LABEL,SLICE0(NBUFF),SLICE0EXP,1.E-6,0.0)
         END SUBROUTINE CHECK_SLICES
+!------------------------------------------------------------------------------
+! SUBROUTINE CHECK_SLICENUM(LABEL,NBUFF,NSEXP,IS1EXP,IDIREXP)
+!
+! Check the numbering of the slices of buffer NBUFF (NSLICES, ISLICE1 and
+! ISLICEDIR).
+!------------------------------------------------------------------------------
+        SUBROUTINE CHECK_SLICENUM(LABEL,NBUFF,NSEXP,IS1EXP,IDIREXP)
+        CHARACTER*(*), INTENT(IN) :: LABEL
+        INTEGER, INTENT(IN) :: NBUFF,NSEXP,IS1EXP,IDIREXP
+!
+        CALL CHECK_INT('NSLICES '//LABEL,NSLICES(NBUFF),NSEXP)
+        CALL CHECK_INT('ISLICE1 '//LABEL,ISLICE1(NBUFF),IS1EXP)
+        CALL CHECK_INT('ISLICEDIR '//LABEL,ISLICEDIR(NBUFF),IDIREXP)
+        END SUBROUTINE CHECK_SLICENUM
 !------------------------------------------------------------------------------
 ! SUBROUTINE COMPUTE_XCUT()
 !

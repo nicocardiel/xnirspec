@@ -22,7 +22,12 @@
 ! -----
 ! When the reversed pixels cover the whole axis (N1=1, N2=NAXIS), the
 ! boundary at coordinate C moves to N1+N2-C. Otherwise the boundaries are
-! no longer periodic, and the slice information is removed.
+! no longer periodic, and the slice information is removed. The numbering
+! of the slices (COMMON block BLKSLICENUM, see SLICES_COPY) is reversed:
+! with SLICE0'=N1+N2-SLICE0, the new band M is the old band K=-M-1, so
+! ISLICE1'=ISLICE1-ISLICEDIR and ISLICEDIR'=-ISLICEDIR (and ISLICE1 is
+! corrected when SLICE0 is brought back to [0.5,NSLICEPIX+0.5), as in
+! SLICES_SHIFT).
 !------------------------------------------------------------------------------
         SUBROUTINE SLICES_FLIP(NBUFF,IAXIS,N1,N2)
         IMPLICIT NONE
@@ -38,13 +43,23 @@
         INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
         INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF)
         COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
+        INTEGER NSLICES(NMAXBUFF),ISLICE1(NMAXBUFF),ISLICEDIR(NMAXBUFF)
+        COMMON/BLKSLICENUM/NSLICES,ISLICE1,ISLICEDIR
+!
+        INTEGER Q
+        REAL SNEW
 !------------------------------------------------------------------------------
         IF(NSLICEPIX(NBUFF).LE.0) RETURN
         NCUBE(:,NBUFF)=0
         IF(IAXIS.NE.ISLICEAXIS(NBUFF)) RETURN
         IF((N1.EQ.1).AND.(N2.EQ.NAXIS(IAXIS,NBUFF)))THEN
           SLICE0(NBUFF)=REAL(N1+N2)-SLICE0(NBUFF)
-          SLICE0(NBUFF)=0.5+MODULO(SLICE0(NBUFF)-0.5,REAL(NSLICEPIX(NBUFF)))
+          ISLICE1(NBUFF)=ISLICE1(NBUFF)-ISLICEDIR(NBUFF)
+          ISLICEDIR(NBUFF)=-ISLICEDIR(NBUFF)
+          SNEW=0.5+MODULO(SLICE0(NBUFF)-0.5,REAL(NSLICEPIX(NBUFF)))
+          Q=NINT((SLICE0(NBUFF)-SNEW)/REAL(NSLICEPIX(NBUFF)))
+          SLICE0(NBUFF)=SNEW
+          ISLICE1(NBUFF)=ISLICE1(NBUFF)-ISLICEDIR(NBUFF)*Q
         ELSE
           CALL SLICES_CLEAR(NBUFF)
         END IF
