@@ -95,6 +95,7 @@ histogram.f90 \
 hplot.f90 \
 ifbutton.f90 \
 ifu_available.f90 \
+ifu_canshift.f90 \
 ifu_hide.f90 \
 ifuimage.f90 \
 intersec.f90 \
@@ -158,6 +159,7 @@ sescrredu.f90 \
 sextractor.f90 \
 sfitpol.f90 \
 shiftb9.f90 \
+shiftifu.f90 \
 shiftimage.f90 \
 showhelp.f90 \
 show_fitpol.f90 \

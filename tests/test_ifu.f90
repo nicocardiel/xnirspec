@@ -1,7 +1,8 @@
 !------------------------------------------------------------------------------
 ! Unit tests for the IFU reconstruction of RSS images: IFU_AVAILABLE,
-! IFUIMAGE, PLOTIFU (with the PGPLOT /NULL device) and IFU_HIDE (through
-! SUBPLOT).
+! IFUIMAGE, PLOTIFU (with the PGPLOT /NULL device), IFU_HIDE (through
+! SUBPLOT), and the shift of the columns of the IFU image (SHIFTIFU and
+! IFU_CANSHIFT, buttons 57 and 58).
 !
 ! Test cube: CUBE(J,I,K) = 100*I + J + 1000*K, with NC1 x NC2 x NC3 =
 ! 4 x 3 x 5. RSS images are built in the buffers as SLEEFITS does:
@@ -26,7 +27,8 @@
         INTEGER NYRSS
         PARAMETER (NYRSS=NC1*NC2)
 !
-        LOGICAL IFU_AVAILABLE
+        LOGICAL IFU_AVAILABLE,IFU_CANSHIFT
+        INTEGER JA,JB
         INTEGER PGOPEN
 !
         INTEGER I,J,K,ID
@@ -139,6 +141,62 @@
         END DO
         CALL CHECK_TRUE('IFUIMAGE IROTATE=180, columns 4-5', &
          ALL(ABS(FIFU-FEXP).LE.1.E-4))
+!------------------------------------------------------------------------------
+! SHIFTIFU: shift by the width of the range, stopping at the edges of an
+! image with 10 columns
+        JA=5
+        JB=5
+        CALL SHIFTIFU(1,10,JA,JB)
+        CALL CHECK_TRUE('SHIFTIFU single column, right',(JA.EQ.6).AND.(JB.EQ.6))
+        CALL SHIFTIFU(-1,10,JA,JB)
+        CALL SHIFTIFU(-1,10,JA,JB)
+        CALL CHECK_TRUE('SHIFTIFU single column, left',(JA.EQ.4).AND.(JB.EQ.4))
+        JA=3
+        JB=6
+        CALL SHIFTIFU(1,10,JA,JB)
+        CALL CHECK_TRUE('SHIFTIFU 4 columns, right',(JA.EQ.7).AND.(JB.EQ.10))
+        JA=3
+        JB=6
+        CALL SHIFTIFU(-1,10,JA,JB)
+        CALL CHECK_TRUE('SHIFTIFU 4 columns, left (stops at the edge)', &
+         (JA.EQ.1).AND.(JB.EQ.4))
+        CALL SHIFTIFU(-1,10,JA,JB)
+        CALL CHECK_TRUE('SHIFTIFU at the left edge: unchanged', &
+         (JA.EQ.1).AND.(JB.EQ.4))
+        JA=8
+        JB=5
+        CALL SHIFTIFU(1,10,JA,JB)
+        CALL CHECK_TRUE('SHIFTIFU reversed range, right (stops at the edge)', &
+         (JA.EQ.7).AND.(JB.EQ.10))
+! IFU_CANSHIFT for buffer #1 (5 columns)
+        NCBUFF=1
+        IFUBUFF=1
+        LIFUSHOWN=.FALSE.
+        IFUJ1=2
+        IFUJ2=3
+        CALL CHECK_TRUE('IFU_CANSHIFT: no IFU image displayed', &
+         (.NOT.IFU_CANSHIFT(-1)).AND.(.NOT.IFU_CANSHIFT(1)))
+        LIFUSHOWN=.TRUE.
+        CALL CHECK_TRUE('IFU_CANSHIFT: columns 2-3, both directions', &
+         IFU_CANSHIFT(-1).AND.IFU_CANSHIFT(1))
+        IFUJ1=1
+        IFUJ2=2
+        CALL CHECK_TRUE('IFU_CANSHIFT: columns 1-2, only right', &
+         (.NOT.IFU_CANSHIFT(-1)).AND.IFU_CANSHIFT(1))
+        IFUJ1=5
+        IFUJ2=4
+        CALL CHECK_TRUE('IFU_CANSHIFT: columns 4-5, only left', &
+         IFU_CANSHIFT(-1).AND.(.NOT.IFU_CANSHIFT(1)))
+        IFUJ1=1
+        IFUJ2=NC3
+        CALL CHECK_TRUE('IFU_CANSHIFT: whole image, none', &
+         (.NOT.IFU_CANSHIFT(-1)).AND.(.NOT.IFU_CANSHIFT(1)))
+        IFUJ1=2
+        IFUJ2=3
+        NCBUFF=2
+        CALL CHECK_TRUE('IFU_CANSHIFT: IFU image of another buffer, none', &
+         (.NOT.IFU_CANSHIFT(-1)).AND.(.NOT.IFU_CANSHIFT(1)))
+        LIFUSHOWN=.FALSE.
 !------------------------------------------------------------------------------
 ! PLOTIFU and IFU_HIDE (through SUBPLOT) without graphic display
         ID=PGOPEN('/NULL')

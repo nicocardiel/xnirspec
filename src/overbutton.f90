@@ -20,6 +20,12 @@
 !   see PCUT and PLOTIFU). It is always visible, but it is only active when
 !   the IFU reconstruction is available for the current buffer
 !   (IFU_AVAILABLE(NCBUFF)).
+! - Buttons 57 (left arrow) and 58 (right arrow) shift the columns of the
+!   displayed IFU image by its own width (SHIFTIFU). They are only active
+!   when that shift is possible (IFU_CANSHIFT): an IFU image of the current
+!   buffer is displayed, its range of columns is not the whole image, and
+!   it does not touch the edge of the image in that direction. The arrows
+!   are the Hershey symbols 2263 and 2261.
 ! - Buttons 41 to 44 ("zoom", "whole", "min,max", "manual lim."), which
 !   change the limits of the 1D cuts (HPLOT), are active when at least one
 !   data buffer has been defined (as set by ACTIVEBUT).
@@ -45,7 +51,7 @@
 !
         INCLUDE 'dimensions.inc'
 !
-        LOGICAL IFU_AVAILABLE
+        LOGICAL IFU_AVAILABLE,IFU_CANSHIFT
 !
         INTEGER I,NLOADED
         INTEGER NAXIS(2,NMAXBUFF)
@@ -54,6 +60,7 @@
         CHARACTER*10 CLABEL
         CHARACTER*11 CLIMITS(41:44)
         LOGICAL LACTIVE,LFITACTIVE,LIFUACTIVE,LLIMACTIVE
+        LOGICAL LLEFTACTIVE,LRIGHTACTIVE
         LOGICAL LOVERCUTS
         LOGICAL LIFU,LIFUSHOWN
         LOGICAL, SAVE :: LFIRST=.TRUE.
@@ -63,6 +70,8 @@
         LOGICAL, SAVE :: LIFUACTIVE_OLD=.FALSE.
         LOGICAL, SAVE :: LLIMACTIVE_OLD=.FALSE.
         LOGICAL, SAVE :: LIFU_OLD=.FALSE.
+        LOGICAL, SAVE :: LLEFTACTIVE_OLD=.FALSE.
+        LOGICAL, SAVE :: LRIGHTACTIVE_OLD=.FALSE.
 !
         COMMON/BLKNAXIS/NAXIS
         COMMON/BLKLOVERCUTS/LOVERCUTS
@@ -81,13 +90,17 @@
          (.NOT.LIFUSHOWN))
         LLIMACTIVE=((NLOADED.GE.1).AND.(.NOT.LIFUSHOWN))
         LIFUACTIVE=IFU_AVAILABLE(NCBUFF)
+        LLEFTACTIVE=IFU_CANSHIFT(-1)
+        LRIGHTACTIVE=IFU_CANSHIFT(1)
 !
         IF(LFORCE.OR.LFIRST.OR.(LACTIVE.NEQV.LACTIVE_OLD).OR. &
          (LFITACTIVE.NEQV.LFITACTIVE_OLD).OR. &
          (LOVERCUTS.NEQV.LOVERCUTS_OLD).OR. &
          (LIFUACTIVE.NEQV.LIFUACTIVE_OLD).OR. &
          (LLIMACTIVE.NEQV.LLIMACTIVE_OLD).OR. &
-         (LIFU.NEQV.LIFU_OLD))THEN
+         (LIFU.NEQV.LIFU_OLD).OR. &
+         (LLEFTACTIVE.NEQV.LLEFTACTIVE_OLD).OR. &
+         (LRIGHTACTIVE.NEQV.LRIGHTACTIVE_OLD))THEN
 ! button 51: overplot of cuts
           IF(LOVERCUTS)THEN
             CLABEL='over=TRUE'
@@ -126,6 +139,19 @@
           ELSE
             CALL BUTTON(52,TRIM(CLABEL),3)                 !disabled button
           END IF
+! buttons 57 and 58: shift the columns of the IFU image (arrows)
+          CALL BUTTON(57,'\(2263)',0)
+          IF(LLEFTACTIVE)THEN
+            CALL BUTTON(57,'\(2263)',NCOLOR)
+          ELSE
+            CALL BUTTON(57,'\(2263)',3)                   !disabled button
+          END IF
+          CALL BUTTON(58,'\(2261)',0)
+          IF(LRIGHTACTIVE)THEN
+            CALL BUTTON(58,'\(2261)',NCOLOR)
+          ELSE
+            CALL BUTTON(58,'\(2261)',3)                   !disabled button
+          END IF
 ! buttons 41 to 44: limits of the 1D cuts
           DO I=41,44
             CALL BUTTON(I,TRIM(CLIMITS(I)),0)
@@ -142,5 +168,7 @@
           LIFUACTIVE_OLD=LIFUACTIVE
           LLIMACTIVE_OLD=LLIMACTIVE
           LIFU_OLD=LIFU
+          LLEFTACTIVE_OLD=LLEFTACTIVE
+          LRIGHTACTIVE_OLD=LRIGHTACTIVE
         END IF
         END

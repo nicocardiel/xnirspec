@@ -211,6 +211,8 @@
         LOGICAL LOVERCUTS
         LOGICAL LIFU,LIFUSHOWN  !IFU button (52) state and IFU image displayed
         INTEGER IFUBUFF,IFUJ1,IFUJ2       !buffer and columns of the IFU image
+        INTEGER JIFU1,JIFU2              !shifted columns of the IFU image
+        INTEGER IDIRIFU                 !direction of the shift (-1 or +1)
         LOGICAL LFITCUT                  !.TRUE. if PCUTGAUSS fitted the cut
         LOGICAL LSAVEDCUT                  !.TRUE. if PSAVECUT saved the cut
         REAL X0FITCUT,SIGMAFITCUT,AMPFITCUT     !gaussian fitted by PCUTGAUSS
@@ -2869,6 +2871,28 @@
 ! active for RSS images, see OVERBUTTON)
           ELSEIF(NB.EQ.52)THEN
             LIFU=(.NOT.LIFU)
+            CALL OVERBUTTON(.TRUE.,NCOLOR4)
+!------------------------------------------------------------------------------
+! shift the columns of the displayed IFU image by its own width, to the
+! left (57) or to the right (58), and redraw it (only active when the
+! shift is possible, see IFU_CANSHIFT and OVERBUTTON)
+          ELSEIF((NB.EQ.57).OR.(NB.EQ.58))THEN
+            IF(NB.EQ.57)THEN
+              CALL BUTTON(NB,'\(2263)',5)
+              IDIRIFU=-1
+            ELSE
+              CALL BUTTON(NB,'\(2261)',5)
+              IDIRIFU=1
+            END IF
+            JIFU1=IFUJ1
+            JIFU2=IFUJ2
+            CALL SHIFTIFU(IDIRIFU,NAXIS(1,IFUBUFF),JIFU1,JIFU2)
+            WRITE(*,*)
+            WRITE(*,100) 'Selecting X='
+            WRITE(*,*) JIFU1
+            WRITE(*,100) 'Selecting X='
+            WRITE(*,*) JIFU2
+            CALL PLOTIFU(IFUBUFF,JIFU1,JIFU2)
             CALL OVERBUTTON(.TRUE.,NCOLOR4)
 !------------------------------------------------------------------------------
 ! gaussian fit (with linear continuum) to the cut displayed in the

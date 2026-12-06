@@ -119,10 +119,30 @@
            .NOT.EXIST_BUTT(K))
         END DO
         CALL CHECK_TRUE('IFU displayed: 52 active',EXIST_BUTT(52))
+! arrows 57 and 58: IFU image of buffer #1 (5 columns) from columns 3 to 3
+        IFUBUFF=1
+        IFUJ1=3
+        IFUJ2=3
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('IFU column 3: 57 active',EXIST_BUTT(57))
+        CALL CHECK_TRUE('IFU column 3: 58 active',EXIST_BUTT(58))
+        IFUJ1=1
+        IFUJ2=1
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('IFU column 1: 57 disabled',.NOT.EXIST_BUTT(57))
+        CALL CHECK_TRUE('IFU column 1: 58 active',EXIST_BUTT(58))
+        IFUJ2=5
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('IFU whole image: 57 disabled',.NOT.EXIST_BUTT(57))
+        CALL CHECK_TRUE('IFU whole image: 58 disabled',.NOT.EXIST_BUTT(58))
+        IFUJ1=3
+        IFUJ2=3
 ! 1D cut displayed again: enabled again
         LIFUSHOWN=.FALSE.
         CALL OVERBUTTON(.FALSE.,NCOLOR4)
         CALL CHECK_TRUE('1D cut again: 51 active',EXIST_BUTT(51))
+        CALL CHECK_TRUE('1D cut again: 57 disabled',.NOT.EXIST_BUTT(57))
+        CALL CHECK_TRUE('1D cut again: 58 disabled',.NOT.EXIST_BUTT(58))
         CALL CHECK_TRUE('1D cut again: 53 active',EXIST_BUTT(53))
         DO K=41,44
           CALL CHECK_TRUE('1D cut again: 41-44 active',EXIST_BUTT(K))
