@@ -6,3 +6,7 @@
 ! run "make clean && make" (Automake does not track INCLUDE dependencies).
         REAL YTOPPLOT
         PARAMETER (YTOPPLOT=0.707)
+! Lower limit (NDC) of the rows of buttons 1 to 60, i.e. upper limit of
+! the regions of the figures below them (see DRAWPANELS)
+        REAL YBUTTBAR
+        PARAMETER (YBUTTBAR=0.76)

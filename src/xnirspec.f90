@@ -642,6 +642,9 @@
 ! program name and version in the lower-right corner of the window (written
 ! again by SUBLOOK each time an image is displayed)
         CALL PLOTVERSION
+! 3D borders of the figure panels (redrawn at each iteration of the main
+! loop, since the erasures of the panels also erase them)
+        CALL DRAWPANELS
 !------------------------------------------------------------------------------
 ! Load images indicated as arguments in the command line
         IF(NIARG.GT.0)THEN
@@ -746,6 +749,7 @@
         DO WHILE(.NOT.LEXIT)
 ! update button 51 if the number of defined buffers has changed
           CALL OVERBUTTON(.FALSE.,NCOLOR4)
+          CALL DRAWPANELS
           CALL RPGBAND(0,0,0.,0.,XC,YC,CH)
           CALL IFBUTTON(XC,YC,NB)
 ! change uppercase by lowercase when appropriate

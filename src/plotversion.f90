@@ -15,8 +15,9 @@
 ! the X axis, written by PGBOX with character height CHAXES=0.8 (SUBLOOK)
 ! 1.2 character heights below the axis, have their baseline at
 ! Y >= 0.05-1.2*0.8*0.025 = 0.026, whereas the top of the label is at
-! Y <= YLABEL+CHLABEL*0.025 = 0.0215: the label does not overlap with these
-! numbers, whatever the size and position of the image.
+! Y <= YLABEL+CHLABEL*0.025 = 0.02325: the label does not overlap with these
+! numbers, whatever the size and position of the image. The label is kept
+! a few pixels away from the 3D border of the panel (DRAWPANELS).
 !
 ! The viewport, window, character height and colour index are restored on
 ! exit, so that the routine can be called at any moment. The label is
@@ -28,7 +29,7 @@
         INCLUDE 'version.inc'
 !
         REAL XLABEL,YLABEL,CHLABEL
-        PARAMETER (XLABEL=0.995,YLABEL=0.004,CHLABEL=0.7)
+        PARAMETER (XLABEL=0.99,YLABEL=0.007,CHLABEL=0.65)
 !
         INTEGER OLD_CI
         REAL OLD_CH

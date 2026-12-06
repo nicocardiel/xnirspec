@@ -59,6 +59,7 @@ delwavecal.f90 \
 distpp.f90 \
 distpr.f90 \
 downhill.f90 \
+drawpanels.f90 \
 drawpolxy.f90 \
 drawpolyx.f90 \
 expline.f90 \
