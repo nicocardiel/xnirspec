@@ -1,7 +1,7 @@
 !------------------------------------------------------------------------------
 ! SUBROUTINE PLOTSLICES(NBUFF)
 !
-! Draw thin dashed lines at the boundaries between the slices of the image
+! Draw thin dotted lines at the boundaries between the slices of the image
 ! in buffer NBUFF, when it is a 2D RSS image obtained from a 3D cube (slice
 ! information in the COMMON block BLKSLICES, see SLICES_COPY), and write
 ! the number of each slice (COMMON block BLKSLICENUM) outside the image:
@@ -18,10 +18,10 @@
 ! -----
 ! The lines are drawn in world coordinates (pixel I spans I-0.5 to I+0.5)
 ! across the displayed region (NX1,NX2,NY1,NY2 in BLKXYLIMPLOT), with colour
-! index 1 (white on the screen, black in the PostScript hardcopies with
-! reversed colours), dashed line style and the thinnest line width. Only
-! the boundaries strictly inside the image are drawn, and PGPLOT clips the
-! lines to the viewport.
+! index 15 (grey, 0.6 as defined by RPGBEGOK, visible over both the dark
+! and the bright colours of the image), dotted line style and the thinnest
+! line width. Only the boundaries strictly inside the image are drawn, and
+! PGPLOT clips the lines to the viewport.
 !
 ! Only the slice numbers between 1 and NSLICES are written (bands without
 ! data, e.g. after a shift, are not numbered), centred on the visible part
@@ -39,6 +39,7 @@
 ! X=1). With the slices stacked along X and a wavelength calibration
 ! (whose scale is drawn along the top edge), the numbers are not written.
 !
+! The numbers are written with the same grey (colour index 15).
 ! Line style, width, character height and colour are restored on exit.
 !------------------------------------------------------------------------------
         SUBROUTINE PLOTSLICES(NBUFF)
@@ -88,9 +89,9 @@
         CALL PGQLS(OLD_LS)
         CALL PGQLW(OLD_LW)
         CALL PGQCI(OLD_CI)
-        CALL PGSLS(2)                                                  !dashed
+        CALL PGSLS(4)                                                  !dotted
         CALL PGSLW(1)
-        CALL PGSCI(1)
+        CALL PGSCI(15)                                                   !grey
         DO K=K1,K2
           C=SLICE0(NBUFF)+REAL(K*NSLICEPIX(NBUFF))
           IF((C.GT.0.5).AND.(C.LT.REAL(NAX)+0.5).AND. &
@@ -106,7 +107,7 @@
         END DO
         CALL PGSLS(OLD_LS)
         CALL PGSLW(OLD_LW)
-! slice numbers
+! slice numbers (same grey as the lines)
         IF((NSLICES(NBUFF).GT.0).AND. &
          ((ISLICEAXIS(NBUFF).EQ.2).OR.(.NOT.LWAVECAL(NBUFF))))THEN
           CALL PGQCH(OLD_CH)
