@@ -38,14 +38,16 @@
 !
         INCLUDE 'dimensions.inc'
 !
-        REAL XV1IFU,XV2IFU             !NDC limits of the IFU image viewport
-        PARAMETER (XV1IFU=0.07,XV2IFU=0.31)
+! NDC limits of the IFU image viewport: on the left there are only the
+! numeric labels of the Y axis (no axis titles)
+        REAL XV1IFU,XV2IFU
+        PARAMETER (XV1IFU=0.05,XV2IFU=0.31)
 ! the bottom of the viewport is lower than that of the 1D cuts (YBOTUPPLOT),
 ! using the space down to the border of the panel (YLEFTSPLIT): below the
-! image there are only the numeric labels and the NAXIS1 label (2.5
-! character heights of 0.8, i.e. 0.05 in NDC), plus a small margin
+! image there are only the numeric labels of the X axis (1.2 character
+! heights of 0.8, i.e. 0.024 in NDC), plus a small margin
         REAL YV1IFU
-        PARAMETER (YV1IFU=YLEFTSPLIT+0.06)
+        PARAMETER (YV1IFU=YLEFTSPLIT+0.035)
         REAL XGAPBAR,XWIDBAR   !gap and width (NDC) of the colour bar
         PARAMETER (XGAPBAR=0.008,XWIDBAR=0.015)
         INTEGER NRAMP                   !number of levels in the colour bar
@@ -100,8 +102,6 @@
 ! Y labels perpendicular to the axis ('V'), so that they do not overlap
 ! when the image is short (cubes much wider than tall)
         CALL PGBOX('BCTSN',0.0,0,'BCTSNV',0.0,0)
-        CALL PGMTXT('B',2.5,0.5,0.5,'NAXIS1')
-        CALL PGMTXT('L',2.8,0.5,0.5,'NAXIS2')
         WRITE(GLABEL,'(A1,I5,A1,I5,A1)') '[',MIN(J1,J2),',',MAX(J1,J2),']'
         CALL RMBLANK(GLABEL,GLABEL,L)
         CALL PGMTXT('T',1.0,0.5,0.5,'IFU X='//GLABEL(1:L))
