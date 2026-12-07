@@ -162,11 +162,11 @@
           END IF
 ! buttons 57 and 58: shift the IFU image or the 1D cut (arrows)
           IF(LVERTICAL)THEN
-            CARROW57='[-]\(2264)'
-            CARROW58='[+]\(2262)'
+            CARROW57='[-] \(2264)'
+            CARROW58='[+] \(2262)'
           ELSE
-            CARROW57='[-]\(2263)'
-            CARROW58='[+]\(2261)'
+            CARROW57='[-] \(2263)'
+            CARROW58='[+] \(2261)'
           END IF
           CALL BUTTON(57,TRIM(CARROW57),0)
           IF(LLEFTACTIVE)THEN

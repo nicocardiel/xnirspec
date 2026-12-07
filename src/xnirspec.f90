@@ -3029,7 +3029,10 @@
 ! to the right with 58), the rows of a cut along X (down with 57, up with
 ! 58) or the columns of a cut along Y (left/right); only active when the
 ! shift is possible (IFU_CANSHIFT, CUT_CANSHIFT and OVERBUTTON); the new
-! range is marked on the image (PLOTCUTMARK)
+! range is marked on the image (PLOTCUTMARK). If the marker is not enabled
+! yet (LCUTMARK=.FALSE.: no shift since the range was selected with the
+! cursor or the image was read), the range is not shifted: it is only
+! marked, so that it is seen before it is moved
           ELSEIF((NB.EQ.57).OR.(NB.EQ.58))THEN
             IF(NB.EQ.57)THEN
               IDIRIFU=-1
@@ -3038,47 +3041,52 @@
             END IF
             IF(LCUTSHOWN.AND.(ICUTAXIS.EQ.1))THEN
               IF(NB.EQ.57)THEN
-                CALL BUTTON(NB,'[-]\(2264)',5)
+                CALL BUTTON(NB,'[-] \(2264)',5)
               ELSE
-                CALL BUTTON(NB,'[+]\(2262)',5)
+                CALL BUTTON(NB,'[+] \(2262)',5)
               END IF
             ELSE
               IF(NB.EQ.57)THEN
-                CALL BUTTON(NB,'[-]\(2263)',5)
+                CALL BUTTON(NB,'[-] \(2263)',5)
               ELSE
-                CALL BUTTON(NB,'[+]\(2261)',5)
+                CALL BUTTON(NB,'[+] \(2261)',5)
               END IF
             END IF
-            IF(LIFUSHOWN)THEN
-              JIFU1=IFUJ1
-              JIFU2=IFUJ2
-              CALL SHIFTIFU(IDIRIFU,NAXIS(1,IFUBUFF),JIFU1,JIFU2)
-              WRITE(*,*)
-              WRITE(*,100) 'Selecting X='
-              WRITE(*,*) JIFU1
-              WRITE(*,100) 'Selecting X='
-              WRITE(*,*) JIFU2
-              CALL PLOTIFU(IFUBUFF,JIFU1,JIFU2)
-            ELSEIF(LCUTSHOWN)THEN
-              JIFU1=ICUT1
-              JIFU2=ICUT2
-              WRITE(*,*)
-              IF(ICUTAXIS.EQ.1)THEN
+            IF(.NOT.LCUTMARK)THEN
+              WRITE(*,101) 'Current range marked on the image '// &
+               '(press again to shift it)'
+            ELSE
+              IF(LIFUSHOWN)THEN
+                JIFU1=IFUJ1
+                JIFU2=IFUJ2
+                CALL SHIFTIFU(IDIRIFU,NAXIS(1,IFUBUFF),JIFU1,JIFU2)
+                WRITE(*,*)
+                WRITE(*,100) 'Selecting X='
+                WRITE(*,*) JIFU1
+                WRITE(*,100) 'Selecting X='
+                WRITE(*,*) JIFU2
+                CALL PLOTIFU(IFUBUFF,JIFU1,JIFU2)
+              ELSEIF(LCUTSHOWN)THEN
+                JIFU1=ICUT1
+                JIFU2=ICUT2
+                WRITE(*,*)
+                IF(ICUTAXIS.EQ.1)THEN
 ! cut along X: averaged rows
-                CALL SHIFTIFU(IDIRIFU,NAXIS(2,ICUTBUFF),JIFU1,JIFU2)
-                WRITE(*,100) 'Selecting Y='
-                WRITE(*,*) JIFU1
-                WRITE(*,100) 'Selecting Y='
-                WRITE(*,*) JIFU2
-                CALL PCUTPLOT('X',JIFU1,JIFU2,XP,YP)
-              ELSE
+                  CALL SHIFTIFU(IDIRIFU,NAXIS(2,ICUTBUFF),JIFU1,JIFU2)
+                  WRITE(*,100) 'Selecting Y='
+                  WRITE(*,*) JIFU1
+                  WRITE(*,100) 'Selecting Y='
+                  WRITE(*,*) JIFU2
+                  CALL PCUTPLOT('X',JIFU1,JIFU2,XP,YP)
+                ELSE
 ! cut along Y: averaged columns
-                CALL SHIFTIFU(IDIRIFU,NAXIS(1,ICUTBUFF),JIFU1,JIFU2)
-                WRITE(*,100) 'Selecting X='
-                WRITE(*,*) JIFU1
-                WRITE(*,100) 'Selecting X='
-                WRITE(*,*) JIFU2
-                CALL PCUTPLOT('Y',JIFU1,JIFU2,XP,YP)
+                  CALL SHIFTIFU(IDIRIFU,NAXIS(1,ICUTBUFF),JIFU1,JIFU2)
+                  WRITE(*,100) 'Selecting X='
+                  WRITE(*,*) JIFU1
+                  WRITE(*,100) 'Selecting X='
+                  WRITE(*,*) JIFU2
+                  CALL PCUTPLOT('Y',JIFU1,JIFU2,XP,YP)
+                END IF
               END IF
             END IF
 ! mark the new range on the image; if the previous range is marked, the
