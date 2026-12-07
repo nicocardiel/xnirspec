@@ -256,6 +256,10 @@
         CALL CHECK_TRUE('PLOTIFU: window of the IFU image', &
          (XWIFU1.EQ.0.5).AND.(XWIFU2.EQ.REAL(NC1)+0.5).AND. &
          (YWIFU1.EQ.0.5).AND.(YWIFU2.EQ.REAL(NC2)+0.5))
+        CALL PGQVSZ(3,XD1,XD2,YD1,YD2)
+        CALL CHECK_REAL('PLOTIFU: same pixels per unit in X and Y', &
+         (XVIFU2-XVIFU1)*(XD2-XD1)/(XWIFU2-XWIFU1), &
+         (YVIFU2-YVIFU1)*(YD2-YD1)/(YWIFU2-YWIFU1),1.E-4,0.0)
 ! IFUCURSOR: the current viewport and window are those of a main image
 ! (5 x 12 pixels on the right of the window); the cursor is placed at the
 ! centre of the IFU pixel (2,3), whose NDC position is computed from the

@@ -16,7 +16,8 @@
 ! Notes
 ! -----
 ! The image has the NAXIS1 x NAXIS2 dimensions of the original cube, with
-! square pixels (PGWNAD), and pixel (J,I) is drawn centred at the world
+! square pixels (same scale along X and Y in device pixels, RPGWNAD), and
+! pixel (J,I) is drawn centred at the world
 ! coordinates (J,I). A vertical colour bar (a ramp of NRAMP values from BG
 ! to FG drawn with PGIMAG, i.e. with the same cuts and colour table) is
 ! drawn on its right, with horizontal numeric labels; the viewport leaves
@@ -26,7 +27,7 @@
 ! buffer and the columns are stored in the COMMON block BLKIFU (IFUBUFF,
 ! IFUJ1, IFUJ2), with LIFUSHOWN=.TRUE., so that the image can be redrawn
 ! with new cuts (REPLOTIFU). The viewport actually used by the image (after
-! PGWNAD) is stored in the COMMON block BLKIFUVP (XVIFU1, XVIFU2, YVIFU1,
+! RPGWNAD) is stored in the COMMON block BLKIFUVP (XVIFU1, XVIFU2, YVIFU1,
 ! YVIFU2, in NDC), together with its window (COMMON block BLKIFUWIN:
 ! XWIFU1, XWIFU2, YWIFU1, YWIFU2), so that a click on it can be converted
 ! into IFU coordinates (IFUCURSOR). The viewport, window,
@@ -129,9 +130,9 @@
         CALL PGSCH(0.8)
         CALL PGSVP(XV1IFU,XV2IFU,YV1IFU,YTOPPLOT)
         IF(LMEGARA(NBUFF))THEN
-          CALL MEGARA_PLOT(NBUFF,J1,J2)       !hexagons (it calls PGWNAD)
+          CALL MEGARA_PLOT(NBUFF,J1,J2)      !hexagons (it calls RPGWNAD)
         ELSE
-          CALL PGWNAD(0.5,REAL(NC1)+0.5,0.5,REAL(NC2)+0.5)
+          CALL RPGWNAD(0.5,REAL(NC1)+0.5,0.5,REAL(NC2)+0.5)
           CALL PGIMAG(FIFU,NC1,NC2,1,NC1,1,NC2,FG,BG,TR)  !as in SUBLOOK
         END IF
         CALL PGQVP(0,XVIFU1,XVIFU2,YVIFU1,YVIFU2)  !viewport of the IFU image
@@ -161,7 +162,7 @@
         CALL RMBLANK(GLABEL,GLABEL,L)
         CALL PGMTXT('T',1.0,0.5,0.5,'IFU X='//GLABEL(1:L))
 ! colour bar next to the right edge of the image (actual viewport after
-! PGWNAD): RAMP(1,K) goes from BG (K=1) to FG (K=NRAMP), and TRBAR maps the
+! RPGWNAD): RAMP(1,K) goes from BG (K=1) to FG (K=NRAMP), and TRBAR maps the
 ! cell (1,K) to X in [0,1] and Y centred at RAMP(1,K), so that the Y axis
 ! of the bar is in data units (BG and FG differ, see the cuts buttons)
         CALL PGQVP(0,XI1,XI2,YI1,YI2)

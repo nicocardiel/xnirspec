@@ -21,12 +21,8 @@
 ! The window (X to the right and Y upwards, in the units of the fibre
 ! positions, CFIBUNIT in the COMMON block BLKMEGARAU, usually arcsec)
 ! contains all the displayed hexagons, with a margin of half a hexagon.
-! The scale is the same along both axes in device pixels, so that the
-! hexagons are not deformed: the current viewport is reduced along one
-! axis and centred, as PGWNAD does, but using the size of the viewport in
-! device coordinates (PGQVP(3,...)) instead of the physical resolution of
-! the device (pixels per inch, which PGWNAD uses and which can differ
-! along X and Y on the X11 screen).
+! The scale is the same along both axes in device pixels (RPGWNAD), so
+! that the hexagons are not deformed.
 ! The hexagons have their flat sides at the top and bottom, as in
 ! megaradrp: height HEXSIZE(NBUFF) and width 2*HEXSIZE/sqrt(3). Sky fibres
 ! (IFIBFLAG=0) are not drawn. The filled hexagons are drawn first, then
@@ -56,8 +52,6 @@
         REAL R,H,V,AV,A1,A2
         REAL XMIN,XMAX,YMIN,YMAX
         LOGICAL LFIRST,LOUTLINE
-        REAL XV1,XV2,YV1,YV2,XD1,XD2,YD1,YD2
-        REAL SCX,SCY,S,WX,WY
         REAL BG,FG
         COMMON/BLKBGFG/BG,FG
 !------------------------------------------------------------------------------
@@ -97,18 +91,7 @@
         YMIN=YMIN-2.0*H
         YMAX=YMAX+2.0*H
 ! same number of device pixels per unit along X and Y
-        CALL PGQVP(0,XV1,XV2,YV1,YV2)
-        CALL PGQVP(3,XD1,XD2,YD1,YD2)
-        SCX=ABS(XD2-XD1)/(XMAX-XMIN)
-        SCY=ABS(YD2-YD1)/(YMAX-YMIN)
-        S=MIN(SCX,SCY)
-        IF(S.GT.0.0)THEN
-          WX=(XV2-XV1)*S/SCX
-          WY=(YV2-YV1)*S/SCY
-          CALL PGSVP(0.5*(XV1+XV2-WX),0.5*(XV1+XV2+WX), &
-           0.5*(YV1+YV2-WY),0.5*(YV1+YV2+WY))
-        END IF
-        CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
+        CALL RPGWNAD(XMIN,XMAX,YMIN,YMAX)
 !------------------------------------------------------------------------------
         CALL PGQCIR(MININD,MAXIND)
         CALL PGQFS(OLDFS)
