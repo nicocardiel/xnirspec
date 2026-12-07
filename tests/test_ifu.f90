@@ -5,7 +5,8 @@
 ! IFU_CANSHIFT, buttons 57 and 58), the conversion of a cursor
 ! position into IFU coordinates (IFUCURSOR), and the 1D cuts drawn by
 ! PCUTPLOT, whose range can also be shifted (CUT_CANSHIFT), and the
-! marker of the shifted range on the main image (PLOTCUTMARK).
+! marker of the shifted range on the main image (PLOTCUTMARK), and the
+! manual limits of the cuts (button 44, COMMON BLKMANLIM) in PCUTPLOT.
 !
 ! Test cube: CUBE(J,I,K) = 100*I + J + 1000*K, with NC1 x NC2 x NC3 =
 ! 4 x 3 x 5. RSS images are built in the buffers as SLEEFITS does:
@@ -48,6 +49,14 @@
         COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
         LOGICAL LCUTMARK,LCUTMARKDRAWN
         COMMON/BLKCUTMARK/LCUTMARK,LCUTMARKDRAWN
+        LOGICAL LMANLIM
+        INTEGER IMANAXIS
+        REAL XMINMAN,XMAXMAN,YMINMAN,YMAXMAN
+        COMMON/BLKMANLIM/LMANLIM,IMANAXIS,XMINMAN,XMAXMAN,YMINMAN,YMAXMAN
+        REAL XMIN,XMAX,YMIN,YMAX
+        COMMON/BLKPLIMITS/XMIN,XMAX,YMIN,YMAX
+        INTEGER NLAST,N1LAST,N2LAST
+        COMMON/BLKPNLAST/NLAST,N1LAST,N2LAST
         INTEGER ICI,ILS
         INTEGER PGOPEN
 !
@@ -381,6 +390,38 @@
         CALL PLOTCUTMARK
         CALL CHECK_TRUE('PLOTCUTMARK: no cut nor IFU image displayed', &
          .NOT.LCUTMARKDRAWN)
+!------------------------------------------------------------------------------
+! PCUTPLOT with manual limits (button 44): cut along X of buffer #1 with
+! the displayed region limited to columns 2-4
+        LMANLIM=.FALSE.
+        NX1=2
+        NX2=4
+        CALL PCUTPLOT('X',4,6,XPC,YPC)
+        CALL CHECK_TRUE('PCUTPLOT auto: X limits around columns 2-4', &
+         (XMIN.GT.1.5).AND.(XMAX.LT.4.5))
+        CALL CHECK_TRUE('PCUTPLOT auto: drawn columns 2-4', &
+         (N1LAST.EQ.2).AND.(N2LAST.EQ.4))
+        LMANLIM=.TRUE.
+        IMANAXIS=1
+        XMINMAN=-3.0
+        XMAXMAN=20.0
+        YMINMAN=-100.0
+        YMAXMAN=9000.0
+        CALL PCUTPLOT('X',7,7,XPC,YPC)
+        CALL CHECK_TRUE('PCUTPLOT manual X: limits kept', &
+         (XMIN.EQ.-3.0).AND.(XMAX.EQ.20.0).AND.(YMIN.EQ.-100.0).AND. &
+         (YMAX.EQ.9000.0))
+        CALL CHECK_TRUE('PCUTPLOT manual X: whole cut drawn', &
+         (N1LAST.EQ.1).AND.(N2LAST.EQ.NC3))
+        CALL CHECK_TRUE('PCUTPLOT manual X: still manual',LMANLIM)
+! a cut along the other axis switches the manual limits off
+        CALL PCUTPLOT('Y',2,2,XPC,YPC)
+        CALL CHECK_TRUE('PCUTPLOT Y after manual X: automatic', &
+         .NOT.LMANLIM)
+        CALL CHECK_TRUE('PCUTPLOT Y after manual X: automatic limits', &
+         (XMIN.GT.0.0).AND.(XMAX.LT.13.0).AND.(YMAX.LT.9000.0))
+        NX1=1
+        NX2=NC3
         CALL PGCLOS
 !
         CALL Deallocate_Array_IMAGEN

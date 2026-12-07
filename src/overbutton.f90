@@ -30,9 +30,11 @@
 !   CLINBUT in the main program) followed by an arrow: down and up
 !   (Hershey symbols 2264 and 2262) for a cut along X, left and right
 !   (2263 and 2261) otherwise.
-! - Buttons 41 to 44 ("zoom", "whole", "min,max", "manual lim."), which
+! - Buttons 41 to 44 ("zoom", "whole", "min,max", "auto lim."), which
 !   change the limits of the 1D cuts (HPLOT), are active when at least one
-!   data buffer has been defined (as set by ACTIVEBUT).
+!   data buffer has been defined (as set by ACTIVEBUT). Button 44 is shown
+!   pressed, with the text "manual lim.", while manual limits are in use
+!   for the 1D cuts (LMANLIM in the COMMON block BLKMANLIM, see PCUTPLOT).
 !
 ! While the IFU image is displayed in the upper-left plot (LIFUSHOWN in
 ! BLKIFU), buttons 41 to 44, 51, 53 and 54 are disabled, since there is no
@@ -42,8 +44,9 @@
 ! ----------
 ! LFORCE : LOGICAL
 !     If .TRUE., the buttons are always drawn. If .FALSE., they are only
-!     drawn when their state (active/disabled or the values of LOVERCUTS
-!     and LIFU) has changed since the previous call, or in the first call.
+!     drawn when their state (active/disabled or the values of LOVERCUTS,
+!     LIFU and LMANLIM) has changed since the previous call, or in the
+!     first call.
 ! NCOLOR : INTEGER
 !     Mode passed to BUTTON for the text of the active buttons (e.g.
 !     NCOLOR4 in the main program).
@@ -68,6 +71,9 @@
         CHARACTER*12 CARROW57,CARROW58
         INTEGER ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
         LOGICAL LCUTSHOWN
+        LOGICAL LMANLIM
+        INTEGER IMANAXIS
+        REAL XMINMAN,XMAXMAN,YMINMAN,YMAXMAN
         LOGICAL LOVERCUTS
         LOGICAL LIFU,LIFUSHOWN
         LOGICAL, SAVE :: LFIRST=.TRUE.
@@ -80,14 +86,16 @@
         LOGICAL, SAVE :: LLEFTACTIVE_OLD=.FALSE.
         LOGICAL, SAVE :: LRIGHTACTIVE_OLD=.FALSE.
         LOGICAL, SAVE :: LVERTICAL_OLD=.FALSE.
+        LOGICAL, SAVE :: LMANLIM_OLD=.FALSE.
 !
         COMMON/BLKNAXIS/NAXIS
         COMMON/BLKLOVERCUTS/LOVERCUTS
         COMMON/BLKIMAGEN2/NCBUFF
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
         COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
+        COMMON/BLKMANLIM/LMANLIM,IMANAXIS,XMINMAN,XMAXMAN,YMINMAN,YMAXMAN
 !
-        DATA CLIMITS/'zoom','whole','min,max','manual lim.'/
+        DATA CLIMITS/'zoom','whole','min,max','auto lim.'/
 !------------------------------------------------------------------------------
 ! number of defined data buffers (same criterion as in SUBIMATH)
         NLOADED=0
@@ -112,7 +120,8 @@
          (LIFU.NEQV.LIFU_OLD).OR. &
          (LLEFTACTIVE.NEQV.LLEFTACTIVE_OLD).OR. &
          (LRIGHTACTIVE.NEQV.LRIGHTACTIVE_OLD).OR. &
-         (LVERTICAL.NEQV.LVERTICAL_OLD))THEN
+         (LVERTICAL.NEQV.LVERTICAL_OLD).OR. &
+         (LMANLIM.NEQV.LMANLIM_OLD))THEN
 ! button 51: overplot of cuts
           IF(LOVERCUTS)THEN
             CLABEL='over=TRUE'
@@ -171,9 +180,19 @@
           ELSE
             CALL BUTTON(58,TRIM(CARROW58),3)               !disabled button
           END IF
-! buttons 41 to 44: limits of the 1D cuts
+! buttons 41 to 44: limits of the 1D cuts (button 44 pressed while manual
+! limits are in use)
+          IF(LMANLIM)THEN
+            CLIMITS(44)='manual lim.'
+          ELSE
+            CLIMITS(44)='auto lim.'
+          END IF
           DO I=41,44
-            CALL BUTTON(I,TRIM(CLIMITS(I)),0)
+            IF((I.EQ.44).AND.LMANLIM)THEN
+              CALL BUTTON(I,TRIM(CLIMITS(I)),5)
+            ELSE
+              CALL BUTTON(I,TRIM(CLIMITS(I)),0)
+            END IF
             IF(LLIMACTIVE)THEN
               CALL BUTTON(I,TRIM(CLIMITS(I)),NCOLOR)
             ELSE
@@ -190,5 +209,6 @@
           LLEFTACTIVE_OLD=LLEFTACTIVE
           LRIGHTACTIVE_OLD=LRIGHTACTIVE
           LVERTICAL_OLD=LVERTICAL
+          LMANLIM_OLD=LMANLIM
         END IF
         END

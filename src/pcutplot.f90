@@ -28,7 +28,13 @@
 ! Dynamic_Arrays_XYPB) and flagged in LPB (COMMON block BLKP_ALLBUFF_L),
 ! for HPLOT. The plot is drawn by SUBPLOT (and SUBPLOTBIS for the
 ! overplotted cuts), with the X (or Y) limits of the displayed region of
-! the image and automatic limits for the signal. After that, the cut is
+! the image and automatic limits for the signal, unless manual limits are
+! in use for cuts along the same axis (button 44 of the main program:
+! LMANLIM and IMANAXIS in the COMMON block BLKMANLIM, 1 for cuts along X, 2
+! along Y). In that case the plot limits are XMINMAN, XMAXMAN, YMINMAN and
+! YMAXMAN (same COMMON block), and the whole cuts are drawn (clipped at
+! the edges of the plot); for a cut along the other axis, the manual
+! limits are switched off (LMANLIM=.FALSE.). After that, the cut is
 ! recorded as the content of the upper-left plot area in the COMMON block
 ! BLKCUT (LCUTSHOWN; ICUTAXIS: 1 for a cut along X, 2 along Y; ICUTBUFF;
 ! ICUT1, ICUT2: averaged rows or columns), which is cleared by IFU_HIDE
@@ -47,6 +53,8 @@
         REAL XP(NXYMAX*NOVERSAMPMAX),YP(NXYMAX*NOVERSAMPMAX)
 !
         INTEGER I,J,L
+        INTEGER IAXIS,NC1,NC2
+        LOGICAL LAUTO
         INTEGER NX1,NX2,NY1,NY2
         INTEGER NCBUFF,NBUFF
         INTEGER NAXIS(2,NMAXBUFF)
@@ -59,6 +67,10 @@
         LOGICAL LPB(NMAXBUFF)
         INTEGER ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
         LOGICAL LCUTSHOWN
+        LOGICAL LMANLIM
+        INTEGER IMANAXIS
+        REAL XMINMAN,XMAXMAN,YMINMAN,YMAXMAN
+        REAL XMIN,XMAX,YMIN,YMAX
 !
         COMMON/BLKNAXIS/NAXIS
         COMMON/BLKIMAGEN2/NCBUFF
@@ -66,6 +78,8 @@
         COMMON/BLKP_ALLBUFF_L/LPB
         COMMON/BLKLOVERCUTS/LOVERCUTS
         COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
+        COMMON/BLKMANLIM/LMANLIM,IMANAXIS,XMINMAN,XMAXMAN,YMINMAN,YMAXMAN
+        COMMON/BLKPLIMITS/XMIN,XMAX,YMIN,YMAX
 !------------------------------------------------------------------------------
         ALLOCATE (YP_OVER(NXYMAX*NOVERSAMPMAX), STAT = AllocateStatus)
         IF (AllocateStatus /= 0) STOP "*** Not enough memory defining the array YP_OVER ***"
@@ -99,14 +113,41 @@
         END IF
         LPB(NCBUFF)=.TRUE.
 !------------------------------------------------------------------------------
+! plot limits: automatic, with the X (or Y) limits of the displayed region
+! of the image (pixels NC1 to NC2), or manual (whole cut, pixels NC1 to NC2
+! drawn and clipped); manual limits of cuts along the other axis are
+! switched off
+        IF(CAXIS.EQ.'X')THEN
+          IAXIS=1
+        ELSE
+          IAXIS=2
+        END IF
+        IF(LMANLIM.AND.(IMANAXIS.NE.IAXIS)) LMANLIM=.FALSE.
+        LAUTO=(.NOT.LMANLIM)
+        IF(LAUTO)THEN
+          IF(IAXIS.EQ.1)THEN
+            NC1=NX1
+            NC2=NX2
+          ELSE
+            NC1=NY1
+            NC2=NY2
+          END IF
+        ELSE
+          NC1=1
+          NC2=NAXIS(IAXIS,NCBUFF)
+          XMIN=XMINMAN
+          XMAX=XMAXMAN
+          YMIN=YMINMAN
+          YMAX=YMAXMAN
+        END IF
         WRITE(GLABEL,'(A1,I5,A1,I5,A1)') '[',I1,',',I2,']'
         CALL RMBLANK(GLABEL,GLABEL,L)
         IF(CAXIS.EQ.'X')THEN
-          CALL SUBPLOT(NAXIS(1,NCBUFF),NX1,NX2,XP,YP,XP_ERR,YP_ERR, &
-           .TRUE.,.TRUE.,.FALSE.,.FALSE.,'x axis','signal',GLABEL(1:L),NCBUFF,201,1.0)
+          CALL SUBPLOT(NAXIS(1,NCBUFF),NC1,NC2,XP,YP,XP_ERR,YP_ERR, &
+           LAUTO,LAUTO,.FALSE.,.FALSE.,'x axis','signal',GLABEL(1:L),NCBUFF,201,1.0)
         ELSE
-          CALL SUBPLOT(NAXIS(2,NCBUFF),NY1,NY2,XP,YP,XP_ERR,YP_ERR, &
-           .TRUE.,.TRUE.,.FALSE.,.FALSE.,'y axis','signal',GLABEL(1:L),NCBUFF,201,1.0)
+          CALL SUBPLOT(NAXIS(2,NCBUFF),NC1,NC2,XP,YP,XP_ERR,YP_ERR, &
+           LAUTO,LAUTO,.FALSE.,.FALSE.,'y axis','signal',GLABEL(1:L),NCBUFF,201,1.0)
         END IF
 !------------------------------------------------------------------------------
 ! si hay mas buffers con las mismas dimensiones, dibujamos cortes superpuestos
@@ -120,14 +161,14 @@
                 LPB(NBUFF)=.TRUE.
                 IF(CAXIS.EQ.'X')THEN
                   CALL XCUT(NBUFF,I1,I2,YP_OVER)
-                  CALL SUBPLOTBIS(NAXIS(1,NBUFF),NX1,NX2,XP,YP_OVER,XP_ERR,YP_ERR,.FALSE.,.FALSE.,NBUFF,201,1.0)
+                  CALL SUBPLOTBIS(NAXIS(1,NBUFF),NC1,NC2,XP,YP_OVER,XP_ERR,YP_ERR,.FALSE.,.FALSE.,NBUFF,201,1.0)
                   DO J=1,NAXIS(1,NBUFF)
                     XPB(J,NBUFF)=XP(J)
                     YPB(J,NBUFF)=YP_OVER(J)
                   END DO
                 ELSE
                   CALL YCUT(NBUFF,I1,I2,YP_OVER)
-                  CALL SUBPLOTBIS(NAXIS(2,NBUFF),NY1,NY2,XP,YP_OVER,XP_ERR,YP_ERR,.FALSE.,.FALSE.,NBUFF,201,1.0)
+                  CALL SUBPLOTBIS(NAXIS(2,NBUFF),NC1,NC2,XP,YP_OVER,XP_ERR,YP_ERR,.FALSE.,.FALSE.,NBUFF,201,1.0)
                   DO I=1,NAXIS(2,NBUFF)
                     XPB(I,NBUFF)=XP(I)
                     YPB(I,NBUFF)=YP_OVER(I)
@@ -139,9 +180,9 @@
 ! dibujamos encima el corte del buffer activo
           IF(LOVERPLOT_USED)THEN
             IF(CAXIS.EQ.'X')THEN
-              CALL SUBPLOTBIS(NAXIS(1,NCBUFF),NX1,NX2,XP,YP,XP_ERR,YP_ERR,.FALSE.,.FALSE.,NCBUFF,201,1.0)
+              CALL SUBPLOTBIS(NAXIS(1,NCBUFF),NC1,NC2,XP,YP,XP_ERR,YP_ERR,.FALSE.,.FALSE.,NCBUFF,201,1.0)
             ELSE
-              CALL SUBPLOTBIS(NAXIS(2,NCBUFF),NY1,NY2,XP,YP,XP_ERR,YP_ERR,.FALSE.,.FALSE.,NCBUFF,201,1.0)
+              CALL SUBPLOTBIS(NAXIS(2,NCBUFF),NC1,NC2,XP,YP,XP_ERR,YP_ERR,.FALSE.,.FALSE.,NCBUFF,201,1.0)
             END IF
           END IF
         END IF

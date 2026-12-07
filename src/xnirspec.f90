@@ -217,6 +217,10 @@
         INTEGER ICUTAXIS,ICUTBUFF,ICUT1,ICUT2   !axis, buffer and range of it
         LOGICAL LCUTMARK,LCUTMARKDRAWN   !range marked on the image (enabled,
                                         !displayed), see PLOTCUTMARK
+        LOGICAL LMANLIM              !manual limits for the 1D cuts (button
+        INTEGER IMANAXIS            !44), axis of the cuts (see PCUTPLOT)
+        REAL XMINMAN,XMAXMAN,YMINMAN,YMAXMAN    !and the limits kept
+        REAL XMINPLOT,XMAXPLOT,YMINPLOT,YMAXPLOT   !limits of the 1D plot
         LOGICAL LIFUCUR                      !cursor on the IFU image
         REAL XIFU,YIFU,SIGIFU           !IFU coordinates and signal (cursor)
         LOGICAL LFITCUT                  !.TRUE. if PCUTGAUSS fitted the cut
@@ -279,6 +283,8 @@
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
         COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
         COMMON/BLKCUTMARK/LCUTMARK,LCUTMARKDRAWN
+        COMMON/BLKMANLIM/LMANLIM,IMANAXIS,XMINMAN,XMAXMAN,YMINMAN,YMAXMAN
+        COMMON/BLKPLIMITS/XMINPLOT,XMAXPLOT,YMINPLOT,YMAXPLOT
         COMMON/BLKPALETTE/NPALETTE
         COMMON/BLKLDS9REG/LDS9REG
         COMMON/BLKLASCREG/LASCREG
@@ -440,6 +446,13 @@
 ! range of the 1D cut or IFU image not marked on the image (PLOTCUTMARK)
         LCUTMARK=.FALSE.
         LCUTMARKDRAWN=.FALSE.
+! automatic limits for the 1D cuts (button 44, see PCUTPLOT)
+        LMANLIM=.FALSE.
+        IMANAXIS=1
+        XMINMAN=0.0
+        XMAXMAN=1.0
+        YMINMAN=0.0
+        YMAXMAN=1.0
 !
         LFIRSTPLOT=.TRUE.
         LBOUNDARY=.FALSE.
@@ -627,8 +640,8 @@
         CALL BUTTON(42,'whole',3)
         CALL BUTTON(43,'min,max',0)
         CALL BUTTON(43,'min,max',3)
-        CALL BUTTON(44,'manual lim.',0)
-        CALL BUTTON(44,'manual lim.',3)
+        CALL BUTTON(44,'auto lim.',0)
+        CALL BUTTON(44,'auto lim.',3)
 ! overplot of cuts (51) and gaussian fit to the displayed cut (53): visible
 ! from the beginning, active only when more than one data buffer has been
 ! defined (51), or when a single cut is displayed (53)
@@ -732,6 +745,7 @@
             NY2=NAXIS(2,NCBUFF)
             CALL STATISTIC(NCBUFF,NX1,NX2,NY1,NY2,.FALSE.,.TRUE.,.TRUE.,0.0,.FALSE.)
             LCUTMARK=.FALSE.         !new image: no range marked (PLOTCUTMARK)
+            LMANLIM=.FALSE.          !new image: automatic limits (PCUTPLOT)
             IF(LFIRSTPLOT)THEN
               CALL ACTIVEBUT(JUST,MODECUT)
               IF(FSIGMA.GT.0.0)THEN
@@ -1205,6 +1219,7 @@
                 CALL STATISTIC(NCBUFF,NX1,NX2,NY1,NY2,.FALSE.,.TRUE.,.TRUE.,0.0,.FALSE.)
               END IF
               LCUTMARK=.FALSE.         !new image: no range marked (PLOTCUTMARK)
+              LMANLIM=.FALSE.          !new image: automatic limits (PCUTPLOT)
               IF(LFIRSTPLOT)THEN
                 CALL ACTIVEBUT(JUST,MODECUT)
                 IF(FSIGMA.GT.0.0)THEN
@@ -2553,6 +2568,7 @@
               NY2=NAXIS(2,NCBUFF)
               CALL STATISTIC(NCBUFF,NX1,NX2,NY1,NY2,.FALSE.,.TRUE.,.TRUE.,0.0,.FALSE.)
               LCUTMARK=.FALSE.         !new image: no range marked (PLOTCUTMARK)
+              LMANLIM=.FALSE.          !new image: automatic limits (PCUTPLOT)
               IF(LFIRSTPLOT)THEN
                 CALL ACTIVEBUT(JUST,MODECUT)
                 IF(FSIGMA.GT.0.0)THEN
@@ -2849,27 +2865,78 @@
           ELSEIF(NB.EQ.41)THEN
             CALL BUTTON(NB,'zoom',5)
             CALL HPLOT('zoom')
+! with manual limits for the 1D cuts (button 44), the new limits are kept
+! for the following cuts
+            IF(LMANLIM.AND.LCUTSHOWN)THEN
+              XMINMAN=XMINPLOT
+              XMAXMAN=XMAXPLOT
+              YMINMAN=YMINPLOT
+              YMAXMAN=YMAXPLOT
+            END IF
             CALL BUTTON(NB,'zoom',0)
             CALL BUTTON(NB,'zoom',NCOLOR4)
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.42)THEN
             CALL BUTTON(NB,'whole',5)
             CALL HPLOT('whole')
+! with manual limits for the 1D cuts (button 44), the new limits are kept
+! for the following cuts
+            IF(LMANLIM.AND.LCUTSHOWN)THEN
+              XMINMAN=XMINPLOT
+              XMAXMAN=XMAXPLOT
+              YMINMAN=YMINPLOT
+              YMAXMAN=YMAXPLOT
+            END IF
             CALL BUTTON(NB,'whole',0)
             CALL BUTTON(NB,'whole',NCOLOR4)
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.43)THEN
             CALL BUTTON(NB,'min,max',5)
             CALL HPLOT('min,max')
+! with manual limits for the 1D cuts (button 44), the new limits are kept
+! for the following cuts
+            IF(LMANLIM.AND.LCUTSHOWN)THEN
+              XMINMAN=XMINPLOT
+              XMAXMAN=XMAXPLOT
+              YMINMAN=YMINPLOT
+              YMAXMAN=YMAXPLOT
+            END IF
             CALL BUTTON(NB,'min,max',0)
             CALL BUTTON(NB,'min,max',NCOLOR4)
 !------------------------------------------------------------------------------
-! limits of the upper-left plot (1-D cuts) entered manually
+! limits of the upper-left plot (1-D cuts): automatic (button released,
+! "auto lim.") or entered manually (button pressed, "manual lim.") and kept
+! for the following cuts along the same axis (see PCUTPLOT). When pressed
+! again, the displayed cut is redrawn with automatic limits. If the plot
+! is not a 1D cut (e.g. CENTROID), the limits are entered manually only
+! for that plot, and the button is not kept pressed. The button is drawn
+! by OVERBUTTON.
           ELSEIF(NB.EQ.44)THEN
-            CALL BUTTON(NB,'manual lim.',5)
-            CALL HPLOT('manual')
-            CALL BUTTON(NB,'manual lim.',0)
-            CALL BUTTON(NB,'manual lim.',NCOLOR4)
+            IF(LMANLIM)THEN
+              LMANLIM=.FALSE.
+              CALL BUTTON(NB,'auto lim.',5)
+              IF(LCUTSHOWN.AND.(ICUTBUFF.EQ.NCBUFF))THEN
+                JIFU1=ICUT1
+                JIFU2=ICUT2
+                IF(ICUTAXIS.EQ.1)THEN
+                  CALL PCUTPLOT('X',JIFU1,JIFU2,XP,YP)
+                ELSE
+                  CALL PCUTPLOT('Y',JIFU1,JIFU2,XP,YP)
+                END IF
+              END IF
+            ELSE
+              CALL BUTTON(NB,'manual lim.',5)
+              CALL HPLOT('manual')
+              IF(LCUTSHOWN)THEN
+                LMANLIM=.TRUE.
+                IMANAXIS=ICUTAXIS
+                XMINMAN=XMINPLOT
+                XMAXMAN=XMAXPLOT
+                YMINMAN=YMINPLOT
+                YMAXMAN=YMAXPLOT
+              END IF
+            END IF
+            CALL OVERBUTTON(.TRUE.,NCOLOR4)
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.56)THEN
             CALL BUTTON(NB,'[o]ffsets',5)

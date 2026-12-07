@@ -38,6 +38,10 @@
         INTEGER ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
         LOGICAL LCUTSHOWN
         COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
+        LOGICAL LMANLIM
+        INTEGER IMANAXIS
+        REAL XMINMAN,XMAXMAN,YMINMAN,YMAXMAN
+        COMMON/BLKMANLIM/LMANLIM,IMANAXIS,XMINMAN,XMAXMAN,YMINMAN,YMAXMAN
         INTEGER K
 !------------------------------------------------------------------------------
         MODOTEXT_BUTT=.TRUE.
@@ -52,6 +56,7 @@
         LIFU=.FALSE.
         LIFUSHOWN=.FALSE.
         LCUTSHOWN=.FALSE.
+        LMANLIM=.FALSE.
 ! no buffer: disabled (the first call always draws the button)
         CALL OVERBUTTON(.FALSE.,NCOLOR4)
         CALL CHECK_TRUE('no buffer defined: disabled',.NOT.EXIST_BUTT(51))
@@ -176,6 +181,25 @@
         DO K=41,44
           CALL CHECK_TRUE('1D cut again: 41-44 active',EXIST_BUTT(K))
         END DO
+! manual limits of the 1D cuts (button 44 pressed): a change of LMANLIM
+! redraws the buttons (EXIST_BUTT(44) is cleared to detect it)
+        EXIST_BUTT(44)=.FALSE.
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('no change: 44 not redrawn',.NOT.EXIST_BUTT(44))
+        LMANLIM=.TRUE.
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('manual limits: 44 redrawn, active',EXIST_BUTT(44))
+        LIFUSHOWN=.TRUE.
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('manual limits, IFU displayed: 44 disabled', &
+         .NOT.EXIST_BUTT(44))
+        LIFUSHOWN=.FALSE.
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        EXIST_BUTT(44)=.FALSE.
+        LMANLIM=.FALSE.
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('automatic limits again: 44 redrawn, active', &
+         EXIST_BUTT(44))
 ! current buffer #2 (not RSS): 52 disabled
         NCBUFF=2
         CALL OVERBUTTON(.FALSE.,NCOLOR4)
