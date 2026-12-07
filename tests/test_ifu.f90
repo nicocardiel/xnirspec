@@ -2,8 +2,9 @@
 ! Unit tests for the IFU reconstruction of RSS images: IFU_AVAILABLE,
 ! IFUIMAGE, PLOTIFU (with the PGPLOT /NULL device), IFU_HIDE (through
 ! SUBPLOT), the shift of the columns of the IFU image (SHIFTIFU and
-! IFU_CANSHIFT, buttons 57 and 58), and the conversion of a cursor
-! position into IFU coordinates (IFUCURSOR).
+! IFU_CANSHIFT, buttons 57 and 58), the conversion of a cursor
+! position into IFU coordinates (IFUCURSOR), and the 1D cuts drawn by
+! PCUTPLOT, whose range can also be shifted (CUT_CANSHIFT).
 !
 ! Test cube: CUBE(J,I,K) = 100*I + J + 1000*K, with NC1 x NC2 x NC3 =
 ! 4 x 3 x 5. RSS images are built in the buffers as SLEEFITS does:
@@ -19,9 +20,12 @@
         PROGRAM TEST_IFU
         USE TEST_UTILS
         USE Dynamic_Array_IMAGEN
+        USE Dynamic_Arrays_XYPB
         IMPLICIT NONE
         INCLUDE 'interface_imagen.inc'
+        INCLUDE 'interface_xypb.inc'
         INCLUDE 'dimensions.inc'
+        INCLUDE 'largest.inc'
 !
         INTEGER NC1,NC2,NC3
         PARAMETER (NC1=4,NC2=3,NC3=5)
@@ -34,6 +38,13 @@
         REAL XIFU,YIFU,SIGIFU,XN,YN,XCUR,YCUR
         REAL XVIFU1,XVIFU2,YVIFU1,YVIFU2
         COMMON/BLKIFUVP/XVIFU1,XVIFU2,YVIFU1,YVIFU2
+        LOGICAL CUT_CANSHIFT
+        REAL, ALLOCATABLE :: XPC(:),YPC(:)
+        INTEGER NX1,NX2,NY1,NY2
+        INTEGER ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
+        LOGICAL LCUTSHOWN
+        COMMON/BLKXYLIMPLOT/NX1,NX2,NY1,NY2
+        COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
         INTEGER PGOPEN
 !
         INTEGER I,J,K,ID
@@ -59,6 +70,9 @@
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
 !------------------------------------------------------------------------------
         CALL Initialize_Dynamic_Array_IMAGEN
+        CALL Initialize_Dynamic_Arrays_XYPB
+        ALLOCATE(XPC(NXYMAX*NOVERSAMPMAX),YPC(NXYMAX*NOVERSAMPMAX))
+        LCUTSHOWN=.FALSE.
         NAXIS=0
         CALL SLICES_CLEAR(0)
         LIFU=.FALSE.
@@ -253,9 +267,56 @@
          'x','y','test',1,201,1.0)
         CALL CHECK_TRUE('SUBPLOT: IFU image no longer displayed', &
          .NOT.LIFUSHOWN)
+!------------------------------------------------------------------------------
+! PCUTPLOT: cut along X of buffer #1 (5 x 12 pixels), mean of rows 4 to 6
+        NCBUFF=1
+        NX1=1
+        NX2=NC3
+        NY1=1
+        NY2=NYRSS
+        CALL PCUTPLOT('X',4,6,XPC,YPC)
+        CALL CHECK_TRUE('PCUTPLOT X: cut displayed',LCUTSHOWN)
+        CALL CHECK_INT('PCUTPLOT X: axis',ICUTAXIS,1)
+        CALL CHECK_INT('PCUTPLOT X: buffer',ICUTBUFF,1)
+        CALL CHECK_TRUE('PCUTPLOT X: rows 4-6',(ICUT1.EQ.4).AND.(ICUT2.EQ.6))
+        CALL CHECK_TRUE('PCUTPLOT X: values (mean of rows 4-6)', &
+         ALL(ABS(YPC(1:NC3)-SUM(IMAGEN(1:NC3,4:6,1),DIM=2)/3.0).LE. &
+         1.E-6*ABS(YPC(1:NC3))))
+        CALL CHECK_TRUE('CUT_CANSHIFT X rows 4-6: down and up', &
+         CUT_CANSHIFT(-1).AND.CUT_CANSHIFT(1))
+        ICUT1=1
+        ICUT2=3
+        CALL CHECK_TRUE('CUT_CANSHIFT X rows 1-3: only up', &
+         (.NOT.CUT_CANSHIFT(-1)).AND.CUT_CANSHIFT(1))
+        NCBUFF=2
+        CALL CHECK_TRUE('CUT_CANSHIFT: cut of another buffer, none', &
+         (.NOT.CUT_CANSHIFT(-1)).AND.(.NOT.CUT_CANSHIFT(1)))
+        NCBUFF=1
+! cut along Y: last column, and all the columns
+        CALL PCUTPLOT('Y',NC3,NC3,XPC,YPC)
+        CALL CHECK_INT('PCUTPLOT Y: axis',ICUTAXIS,2)
+        CALL CHECK_TRUE('PCUTPLOT Y: values (column 5)', &
+         ALL(YPC(1:NYRSS).EQ.IMAGEN(NC3,1:NYRSS,1)))
+        CALL CHECK_TRUE('CUT_CANSHIFT Y column 5: only left', &
+         CUT_CANSHIFT(-1).AND.(.NOT.CUT_CANSHIFT(1)))
+        CALL PCUTPLOT('Y',1,NC3,XPC,YPC)
+        CALL CHECK_TRUE('CUT_CANSHIFT Y all the columns: none', &
+         (.NOT.CUT_CANSHIFT(-1)).AND.(.NOT.CUT_CANSHIFT(1)))
+! the IFU image and any other plot replace the cut
+        CALL PCUTPLOT('X',4,6,XPC,YPC)
+        CALL PLOTIFU(1,2,4)
+        CALL CHECK_TRUE('PLOTIFU: cut no longer displayed',.NOT.LCUTSHOWN)
+        CALL PCUTPLOT('X',4,6,XPC,YPC)
+        CALL SUBPLOT(NC3,1,NC3,XP,YP,EP,EP,.TRUE.,.TRUE.,.FALSE.,.FALSE., &
+         'x','y','test',1,201,1.0)
+        CALL CHECK_TRUE('SUBPLOT: cut no longer displayed',.NOT.LCUTSHOWN)
+        CALL CHECK_TRUE('CUT_CANSHIFT: no cut displayed, none', &
+         (.NOT.CUT_CANSHIFT(-1)).AND.(.NOT.CUT_CANSHIFT(1)))
         CALL PGCLOS
 !
         CALL Deallocate_Array_IMAGEN
+        CALL Deallocate_Arrays_XYPB
+        DEALLOCATE(XPC,YPC)
         CALL TEST_SUMMARY()
 !
         CONTAINS

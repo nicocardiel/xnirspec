@@ -20,13 +20,16 @@
 !   see PCUT and PLOTIFU). It is always visible, but it is only active when
 !   the IFU reconstruction is available for the current buffer
 !   (IFU_AVAILABLE(NCBUFF)).
-! - Buttons 57 (left arrow) and 58 (right arrow) shift the columns of the
-!   displayed IFU image by its own width (SHIFTIFU). They are only active
-!   when that shift is possible (IFU_CANSHIFT): an IFU image of the current
-!   buffer is displayed, its range of columns is not the whole image, and
-!   it does not touch the edge of the image in that direction. The arrows
-!   are the Hershey symbols 2263 and 2261, preceded by their keyboard
-!   accelerators [-] and [+] (see CLINBUT in the main program).
+! - Buttons 57 and 58 shift by its own width (SHIFTIFU) the range of
+!   columns of the displayed IFU image, or the range of rows (cut along X)
+!   or columns (cut along Y) of the displayed 1D cut. They are only active
+!   when that shift is possible (IFU_CANSHIFT, CUT_CANSHIFT): the IFU image
+!   or the cut of the current buffer is displayed, its range is not the
+!   whole image, and it does not touch the edge of the image in that
+!   direction. Their texts are the keyboard accelerators [-] and [+] (see
+!   CLINBUT in the main program) followed by an arrow: down and up
+!   (Hershey symbols 2264 and 2262) for a cut along X, left and right
+!   (2263 and 2261) otherwise.
 ! - Buttons 41 to 44 ("zoom", "whole", "min,max", "manual lim."), which
 !   change the limits of the 1D cuts (HPLOT), are active when at least one
 !   data buffer has been defined (as set by ACTIVEBUT).
@@ -52,7 +55,7 @@
 !
         INCLUDE 'dimensions.inc'
 !
-        LOGICAL IFU_AVAILABLE,IFU_CANSHIFT
+        LOGICAL IFU_AVAILABLE,IFU_CANSHIFT,CUT_CANSHIFT
 !
         INTEGER I,NLOADED
         INTEGER NAXIS(2,NMAXBUFF)
@@ -61,7 +64,10 @@
         CHARACTER*10 CLABEL
         CHARACTER*11 CLIMITS(41:44)
         LOGICAL LACTIVE,LFITACTIVE,LIFUACTIVE,LLIMACTIVE
-        LOGICAL LLEFTACTIVE,LRIGHTACTIVE
+        LOGICAL LLEFTACTIVE,LRIGHTACTIVE,LVERTICAL
+        CHARACTER*12 CARROW57,CARROW58
+        INTEGER ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
+        LOGICAL LCUTSHOWN
         LOGICAL LOVERCUTS
         LOGICAL LIFU,LIFUSHOWN
         LOGICAL, SAVE :: LFIRST=.TRUE.
@@ -73,11 +79,13 @@
         LOGICAL, SAVE :: LIFU_OLD=.FALSE.
         LOGICAL, SAVE :: LLEFTACTIVE_OLD=.FALSE.
         LOGICAL, SAVE :: LRIGHTACTIVE_OLD=.FALSE.
+        LOGICAL, SAVE :: LVERTICAL_OLD=.FALSE.
 !
         COMMON/BLKNAXIS/NAXIS
         COMMON/BLKLOVERCUTS/LOVERCUTS
         COMMON/BLKIMAGEN2/NCBUFF
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
+        COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
 !
         DATA CLIMITS/'zoom','whole','min,max','manual lim.'/
 !------------------------------------------------------------------------------
@@ -91,8 +99,10 @@
          (.NOT.LIFUSHOWN))
         LLIMACTIVE=((NLOADED.GE.1).AND.(.NOT.LIFUSHOWN))
         LIFUACTIVE=IFU_AVAILABLE(NCBUFF)
-        LLEFTACTIVE=IFU_CANSHIFT(-1)
-        LRIGHTACTIVE=IFU_CANSHIFT(1)
+        LLEFTACTIVE=(IFU_CANSHIFT(-1).OR.CUT_CANSHIFT(-1))
+        LRIGHTACTIVE=(IFU_CANSHIFT(1).OR.CUT_CANSHIFT(1))
+! down/up arrows while a cut along X is displayed
+        LVERTICAL=(LCUTSHOWN.AND.(ICUTAXIS.EQ.1).AND.(.NOT.LIFUSHOWN))
 !
         IF(LFORCE.OR.LFIRST.OR.(LACTIVE.NEQV.LACTIVE_OLD).OR. &
          (LFITACTIVE.NEQV.LFITACTIVE_OLD).OR. &
@@ -101,7 +111,8 @@
          (LLIMACTIVE.NEQV.LLIMACTIVE_OLD).OR. &
          (LIFU.NEQV.LIFU_OLD).OR. &
          (LLEFTACTIVE.NEQV.LLEFTACTIVE_OLD).OR. &
-         (LRIGHTACTIVE.NEQV.LRIGHTACTIVE_OLD))THEN
+         (LRIGHTACTIVE.NEQV.LRIGHTACTIVE_OLD).OR. &
+         (LVERTICAL.NEQV.LVERTICAL_OLD))THEN
 ! button 51: overplot of cuts
           IF(LOVERCUTS)THEN
             CLABEL='over=TRUE'
@@ -140,18 +151,25 @@
           ELSE
             CALL BUTTON(52,TRIM(CLABEL),3)                 !disabled button
           END IF
-! buttons 57 and 58: shift the columns of the IFU image (arrows)
-          CALL BUTTON(57,'[-]\(2263)',0)
-          IF(LLEFTACTIVE)THEN
-            CALL BUTTON(57,'[-]\(2263)',NCOLOR)
+! buttons 57 and 58: shift the IFU image or the 1D cut (arrows)
+          IF(LVERTICAL)THEN
+            CARROW57='[-]\(2264)'
+            CARROW58='[+]\(2262)'
           ELSE
-            CALL BUTTON(57,'[-]\(2263)',3)                 !disabled button
+            CARROW57='[-]\(2263)'
+            CARROW58='[+]\(2261)'
           END IF
-          CALL BUTTON(58,'[+]\(2261)',0)
-          IF(LRIGHTACTIVE)THEN
-            CALL BUTTON(58,'[+]\(2261)',NCOLOR)
+          CALL BUTTON(57,TRIM(CARROW57),0)
+          IF(LLEFTACTIVE)THEN
+            CALL BUTTON(57,TRIM(CARROW57),NCOLOR)
           ELSE
-            CALL BUTTON(58,'[+]\(2261)',3)                 !disabled button
+            CALL BUTTON(57,TRIM(CARROW57),3)               !disabled button
+          END IF
+          CALL BUTTON(58,TRIM(CARROW58),0)
+          IF(LRIGHTACTIVE)THEN
+            CALL BUTTON(58,TRIM(CARROW58),NCOLOR)
+          ELSE
+            CALL BUTTON(58,TRIM(CARROW58),3)               !disabled button
           END IF
 ! buttons 41 to 44: limits of the 1D cuts
           DO I=41,44
@@ -171,5 +189,6 @@
           LIFU_OLD=LIFU
           LLEFTACTIVE_OLD=LLEFTACTIVE
           LRIGHTACTIVE_OLD=LRIGHTACTIVE
+          LVERTICAL_OLD=LVERTICAL
         END IF
         END

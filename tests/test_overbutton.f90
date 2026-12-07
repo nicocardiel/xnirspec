@@ -35,6 +35,9 @@
         COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0
         COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
+        INTEGER ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
+        LOGICAL LCUTSHOWN
+        COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
         INTEGER K
 !------------------------------------------------------------------------------
         MODOTEXT_BUTT=.TRUE.
@@ -48,6 +51,7 @@
         CALL SLICES_CLEAR(0)
         LIFU=.FALSE.
         LIFUSHOWN=.FALSE.
+        LCUTSHOWN=.FALSE.
 ! no buffer: disabled (the first call always draws the button)
         CALL OVERBUTTON(.FALSE.,NCOLOR4)
         CALL CHECK_TRUE('no buffer defined: disabled',.NOT.EXIST_BUTT(51))
@@ -143,6 +147,31 @@
         CALL CHECK_TRUE('1D cut again: 51 active',EXIST_BUTT(51))
         CALL CHECK_TRUE('1D cut again: 57 disabled',.NOT.EXIST_BUTT(57))
         CALL CHECK_TRUE('1D cut again: 58 disabled',.NOT.EXIST_BUTT(58))
+! 1D cut of buffer #1 (5 x 4 pixels) recorded by PCUTPLOT: cut along X of
+! row 2 (both arrows), of row 4 (only 57, down), cut along Y of all the
+! columns (none)
+        LCUTSHOWN=.TRUE.
+        ICUTAXIS=1
+        ICUTBUFF=1
+        ICUT1=2
+        ICUT2=2
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('X cut of row 2: 57 active',EXIST_BUTT(57))
+        CALL CHECK_TRUE('X cut of row 2: 58 active',EXIST_BUTT(58))
+        ICUT1=4
+        ICUT2=4
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('X cut of row 4: 57 active',EXIST_BUTT(57))
+        CALL CHECK_TRUE('X cut of row 4: 58 disabled',.NOT.EXIST_BUTT(58))
+        ICUTAXIS=2
+        ICUT1=1
+        ICUT2=5
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('Y cut of all columns: 57 disabled', &
+         .NOT.EXIST_BUTT(57))
+        CALL CHECK_TRUE('Y cut of all columns: 58 disabled', &
+         .NOT.EXIST_BUTT(58))
+        LCUTSHOWN=.FALSE.
         CALL CHECK_TRUE('1D cut again: 53 active',EXIST_BUTT(53))
         DO K=41,44
           CALL CHECK_TRUE('1D cut again: 41-44 active',EXIST_BUTT(K))

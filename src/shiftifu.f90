@@ -1,27 +1,29 @@
 !------------------------------------------------------------------------------
 ! SUBROUTINE SHIFTIFU(IDIR,NAX,J1,J2)
 !
-! Shift the range of columns J1 to J2 used for the IFU image (see PLOTIFU)
-! by its own width, to the left or to the right, without leaving the
-! image (buttons 57 and 58 of the main program).
+! Shift a range of pixels J1 to J2 by its own width, towards lower or
+! higher pixel numbers, without leaving the image (buttons 57 and 58 of
+! the main program): the columns used for the IFU image (PLOTIFU), or the
+! rows (cut along X) or columns (cut along Y) of the 1D cut displayed by
+! PCUTPLOT.
 !
 ! Parameters
 ! ----------
 ! IDIR : INTEGER
-!     Direction: -1 (left, decreasing column numbers) or +1 (right).
+!     Direction: -1 (decreasing pixel numbers) or +1 (increasing).
 ! NAX : INTEGER
-!     Number of columns of the image (NAXIS1).
+!     Number of pixels of the image along that axis.
 ! J1, J2 : INTEGER
-!     Input: first and last column of the range (1-based, any order).
+!     Input: first and last pixel of the range (1-based, any order).
 !     Output: shifted range, with J1 <= J2.
 !
 ! Notes
 ! -----
-! With W = |J2-J1|+1 columns (one column for a single-column cut), the
-! range is shifted by W columns. If the shifted range would go past the
-! edge of the image, it is shifted only as far as the edge, keeping its
-! width (e.g. columns 3-6 shifted to the left become 1-4); a range that
-! already touches that edge does not change.
+! With W = |J2-J1|+1 pixels (one pixel for a single-row or single-column
+! cut), the range is shifted by W pixels. If the shifted range would go
+! past the edge of the image, it is shifted only as far as the edge,
+! keeping its width (e.g. pixels 3-6 shifted to lower numbers become 1-4);
+! a range that already touches that edge does not change.
 !------------------------------------------------------------------------------
         SUBROUTINE SHIFTIFU(IDIR,NAX,J1,J2)
         IMPLICIT NONE

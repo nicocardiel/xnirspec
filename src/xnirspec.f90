@@ -213,6 +213,8 @@
         INTEGER IFUBUFF,IFUJ1,IFUJ2       !buffer and columns of the IFU image
         INTEGER JIFU1,JIFU2              !shifted columns of the IFU image
         INTEGER IDIRIFU                 !direction of the shift (-1 or +1)
+        LOGICAL LCUTSHOWN          !a 1D cut is displayed (see PCUTPLOT)
+        INTEGER ICUTAXIS,ICUTBUFF,ICUT1,ICUT2   !axis, buffer and range of it
         LOGICAL LIFUCUR                      !cursor on the IFU image
         REAL XIFU,YIFU,SIGIFU           !IFU coordinates and signal (cursor)
         LOGICAL LFITCUT                  !.TRUE. if PCUTGAUSS fitted the cut
@@ -273,6 +275,7 @@
         COMMON/BLKREDUCEME/STWV,DISP,AIRMASS,TIMEXPOS
         COMMON/BLKLOVERCUTS/LOVERCUTS
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
+        COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
         COMMON/BLKPALETTE/NPALETTE
         COMMON/BLKLDS9REG/LDS9REG
         COMMON/BLKLASCREG/LASCREG
@@ -425,6 +428,12 @@
         IFUBUFF=0
         IFUJ1=0
         IFUJ2=0
+! no 1D cut displayed (see PCUTPLOT)
+        LCUTSHOWN=.FALSE.
+        ICUTAXIS=1
+        ICUTBUFF=0
+        ICUT1=0
+        ICUT2=0
 !
         LFIRSTPLOT=.TRUE.
         LBOUNDARY=.FALSE.
@@ -743,6 +752,12 @@
             CALL RMBLANK(CDUMMY,CDUMMY,L)
             CALL SUBPLOT(NAXIS(1,NCBUFF),1,NAXIS(1,NCBUFF),XCUTX,YCUTX,XCUTX,YCUTX,.TRUE.,.TRUE.,.FALSE.,.FALSE., &
              'x axis','signal',CDUMMY(1:L),NCBUFF,201,1.0)
+! this cut along X can be shifted with buttons 57 and 58 (see PCUTPLOT)
+            LCUTSHOWN=.TRUE.
+            ICUTAXIS=1
+            ICUTBUFF=NCBUFF
+            ICUT1=NY_CUT
+            ICUT2=NY_CUT
             CALL OVERBUTTON(.TRUE.,NCOLOR4)
           END DO
         END IF
@@ -1217,6 +1232,12 @@
               CALL RMBLANK(CDUMMY,CDUMMY,L)
               CALL SUBPLOT(NAXIS(1,NCBUFF),1,NAXIS(1,NCBUFF),XCUTX,YCUTX,XCUTX,YCUTX,.TRUE.,.TRUE.,.FALSE.,.FALSE., &
                'x axis','signal',CDUMMY(1:L),NCBUFF,201,1.0)
+! this cut along X can be shifted with buttons 57 and 58 (see PCUTPLOT)
+              LCUTSHOWN=.TRUE.
+              ICUTAXIS=1
+              ICUTBUFF=NCBUFF
+              ICUT1=NY_CUT
+              ICUT2=NY_CUT
               CALL OVERBUTTON(.TRUE.,NCOLOR4)
 !..............................................................................
               IF((CINERR.EQ.'x').OR.(LBOX9))THEN               !no hacemos nada
@@ -2888,26 +2909,62 @@
             LIFU=(.NOT.LIFU)
             CALL OVERBUTTON(.TRUE.,NCOLOR4)
 !------------------------------------------------------------------------------
-! shift the columns of the displayed IFU image by its own width, to the
-! left (57) or to the right (58), and redraw it (only active when the
-! shift is possible, see IFU_CANSHIFT and OVERBUTTON)
+! shift by its own width, and redraw, the range of the content of the
+! upper-left plot area: the columns of the IFU image (to the left with 57,
+! to the right with 58), the rows of a cut along X (down with 57, up with
+! 58) or the columns of a cut along Y (left/right); only active when the
+! shift is possible (IFU_CANSHIFT, CUT_CANSHIFT and OVERBUTTON)
           ELSEIF((NB.EQ.57).OR.(NB.EQ.58))THEN
             IF(NB.EQ.57)THEN
-              CALL BUTTON(NB,'[-]\(2263)',5)
               IDIRIFU=-1
             ELSE
-              CALL BUTTON(NB,'[+]\(2261)',5)
               IDIRIFU=1
             END IF
-            JIFU1=IFUJ1
-            JIFU2=IFUJ2
-            CALL SHIFTIFU(IDIRIFU,NAXIS(1,IFUBUFF),JIFU1,JIFU2)
-            WRITE(*,*)
-            WRITE(*,100) 'Selecting X='
-            WRITE(*,*) JIFU1
-            WRITE(*,100) 'Selecting X='
-            WRITE(*,*) JIFU2
-            CALL PLOTIFU(IFUBUFF,JIFU1,JIFU2)
+            IF(LCUTSHOWN.AND.(ICUTAXIS.EQ.1))THEN
+              IF(NB.EQ.57)THEN
+                CALL BUTTON(NB,'[-]\(2264)',5)
+              ELSE
+                CALL BUTTON(NB,'[+]\(2262)',5)
+              END IF
+            ELSE
+              IF(NB.EQ.57)THEN
+                CALL BUTTON(NB,'[-]\(2263)',5)
+              ELSE
+                CALL BUTTON(NB,'[+]\(2261)',5)
+              END IF
+            END IF
+            IF(LIFUSHOWN)THEN
+              JIFU1=IFUJ1
+              JIFU2=IFUJ2
+              CALL SHIFTIFU(IDIRIFU,NAXIS(1,IFUBUFF),JIFU1,JIFU2)
+              WRITE(*,*)
+              WRITE(*,100) 'Selecting X='
+              WRITE(*,*) JIFU1
+              WRITE(*,100) 'Selecting X='
+              WRITE(*,*) JIFU2
+              CALL PLOTIFU(IFUBUFF,JIFU1,JIFU2)
+            ELSEIF(LCUTSHOWN)THEN
+              JIFU1=ICUT1
+              JIFU2=ICUT2
+              WRITE(*,*)
+              IF(ICUTAXIS.EQ.1)THEN
+! cut along X: averaged rows
+                CALL SHIFTIFU(IDIRIFU,NAXIS(2,ICUTBUFF),JIFU1,JIFU2)
+                WRITE(*,100) 'Selecting Y='
+                WRITE(*,*) JIFU1
+                WRITE(*,100) 'Selecting Y='
+                WRITE(*,*) JIFU2
+                CALL PCUTPLOT('X',JIFU1,JIFU2,XP,YP)
+              ELSE
+! cut along Y: averaged columns
+                CALL SHIFTIFU(IDIRIFU,NAXIS(1,ICUTBUFF),JIFU1,JIFU2)
+                WRITE(*,100) 'Selecting X='
+                WRITE(*,*) JIFU1
+                WRITE(*,100) 'Selecting X='
+                WRITE(*,*) JIFU2
+                CALL PCUTPLOT('Y',JIFU1,JIFU2,XP,YP)
+              END IF
+            END IF
             CALL OVERBUTTON(.TRUE.,NCOLOR4)
 !------------------------------------------------------------------------------
 ! gaussian fit (with linear continuum) to the cut displayed in the

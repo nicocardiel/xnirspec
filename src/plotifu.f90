@@ -73,6 +73,9 @@
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
         REAL XVIFU1,XVIFU2,YVIFU1,YVIFU2
         COMMON/BLKIFUVP/XVIFU1,XVIFU2,YVIFU1,YVIFU2
+        INTEGER ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
+        LOGICAL LCUTSHOWN
+        COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
 !------------------------------------------------------------------------------
         NC1=NCUBE(1,NBUFF)
         NC2=NCUBE(2,NBUFF)
@@ -132,6 +135,7 @@
         DEALLOCATE(FIFU)
 !
         LIFUSHOWN=.TRUE.
+        LCUTSHOWN=.FALSE.                  !the IFU image replaces the 1D cut
         IFUBUFF=NBUFF
         IFUJ1=J1
         IFUJ2=J2
