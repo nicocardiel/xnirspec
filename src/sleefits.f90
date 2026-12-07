@@ -34,7 +34,9 @@
 ! the bottom (1-based indices J, I, K along NAXIS1, NAXIS2, NAXIS3). Each
 ! slice may span N consecutive pixels across it (oversampling_slice_width,
 ! asked to the user, default 1; N=2 for FRIDA), which must divide the cube
-! dimension across the slices; these N pixels are added:
+! dimension across the slices; these N pixels are added (when the HDU
+! being read has INSTRUME='FRIDA', the default option is -2 and the default
+! N is 2, or 1 if 2 does not divide that dimension):
 ! - option -2, slices parallel to NAXIS2 (e.g. FRIDA): slice JS contains the
 !   columns J=(JS-1)*N+1,...,JS*N, and
 !   RSS(K,(JS-1)*NAXIS2+I) = sum over those J of CUBE(J,I,K);
@@ -130,6 +132,9 @@
         INTEGER NANYNULLS
         REAL FROW(NXYMAX)
         CHARACTER*20 EXTNAME
+        CHARACTER*20 CINSTRUME                    !INSTRUME of the HDU (cubes)
+        CHARACTER*2 CDEFOPT       !default answer to the cube questions
+        LOGICAL LFRIDA                                !INSTRUME='FRIDA' (cubes)
         CHARACTER*50 COMMENT
         CHARACTER*80 CLINEA
         REAL PHOTFLAM(NMAXBUFF),PHOTZPT(NMAXBUFF),EXPTIME(NMAXBUFF)
@@ -424,6 +429,21 @@
           END IF
         END IF
         IF(NAXIS_(3).GT.1)THEN
+! FRIDA cubes (INSTRUME='FRIDA' in the HDU being read): the defaults are
+! the RSS image with option -2 and oversampling_slice_width=2
+          CALL FTGKYS(IUNIT,'INSTRUME',CINSTRUME,COMMENT,ISTATUS)
+          IF(ISTATUS.EQ.202)THEN                   !INSTRUME is optional
+            ISTATUS=0
+            CINSTRUME=' '
+          END IF
+          LFRIDA=(ADJUSTL(CINSTRUME).EQ.'FRIDA')
+          IF(LFRIDA)THEN
+            WRITE(*,101) 'INSTRUME=FRIDA: default option -2 and '// &
+             'oversampling_slice_width=2'
+            CDEFOPT='-2'
+          ELSE
+            CDEFOPT='0'
+          END IF
           WRITE(*,101) 'Select option to collapse data along NAXIS3:'
           WRITE(*,101) '        0 : collapse whole 3D data cube'
           WRITE(*,101) '       -1 : collapse slice range'
@@ -432,7 +452,7 @@
            'NAXIS2 pixels of each NAXIS1 column stacked along Y)'
           WRITE(*,101) '       -3 : convert to 2D RSS image (NAXIS3 along X, '// &
            'NAXIS1 pixels of each NAXIS2 row stacked along Y)'
-          K=READILIM('Option','0',-3,NAXIS_(3))
+          K=READILIM('Option',CDEFOPT,-3,NAXIS_(3))
           IF((K.EQ.-2).OR.(K.EQ.-3))THEN
 ! RSS image: the image dimensions become NAXIS3 x (NAXIS1*NAXIS2), so that
 ! the size checks and the rotation below apply to the RSS image
@@ -448,7 +468,13 @@
             ELSE
               NACROSS=NC1
             END IF
-20          NOVER=READILIM('oversampling_slice_width','1',1,NACROSS)
+! the FRIDA default (2) is only used when it divides NACROSS
+            IF(LFRIDA.AND.(MOD(NACROSS,2).EQ.0))THEN
+              CDEFOPT='2'
+            ELSE
+              CDEFOPT='1'
+            END IF
+20          NOVER=READILIM('oversampling_slice_width',CDEFOPT,1,NACROSS)
             IF(MOD(NACROSS,NOVER).NE.0)THEN
               WRITE(*,100) 'ERROR: oversampling_slice_width must divide '
               IF(LRSSX)THEN

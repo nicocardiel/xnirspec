@@ -17,6 +17,10 @@
 !   -2, <empty> -> idem, with IROTATE=180
 !   -2, <empty> -> SLEEFITS, 3D cube: RSS image with IROTATE=90 (slices
 !               stacked along X)
+!   <empty>, <empty> -> SLEEFITS, 3D cube with INSTRUME='FRIDA': RSS image
+!               with the defaults option -2 and oversampling_slice_width=2
+!   -3, <empty> -> idem, slices along NAXIS1: the default
+!               oversampling_slice_width is 1 (2 does not divide NAXIS2=3)
 !   (none)   -> SLEEFITS, single HDU with EXTEND=T: no question is asked
 !   -1, 2, 0, 1 -> SLEEFITS, file with extensions (numbered from 0): list
 !               the HDUs, table HDU 2 rejected, empty primary HDU 0
@@ -63,7 +67,8 @@
         PARAMETER (FILE_OUT='tmp_fitsio_withhdr.fits')
         PARAMETER (FILE_HDRW='tmp_fitsio_hdrtemplate_wcs.fits')
         PARAMETER (FILE_OUTW='tmp_fitsio_withhdr_wcs.fits')
-        CHARACTER*(*) FILE_RSSCUBE
+        CHARACTER*(*) FILE_RSSCUBE,FILE_CUBEF
+        PARAMETER (FILE_CUBEF='tmp_fitsio_cube_frida.fits')
         PARAMETER (FILE_RSSCUBE='tmp_fitsio_rsscube.fits')
         INTEGER RSSCUBE_STATUS
         REAL CUBEEXP(NX1,NX2,NX3)
@@ -301,6 +306,29 @@
 ! the wavelength calibration is discarded by SLEEFITS with IROTATE=90
         CALL CHECK_SAVED_CUBE('RSS with IROTATE=90',6,.FALSE.,CUBE)
         CALL CHECK_CUBE_WAVECAL('RSS with IROTATE=90',.FALSE.)
+! FRIDA cube (INSTRUME='FRIDA'): empty answers give the RSS image with
+! option -2 and oversampling_slice_width=2 (as above)
+        ISTATUS=0
+        NAXES=(/NX1,NX2,NX3/)
+        CALL FTINIT(IUNIT,'!'//FILE_CUBEF,1,ISTATUS)
+        CALL FTPHPR(IUNIT,.TRUE.,-32,3,NAXES,0,1,.FALSE.,ISTATUS)
+        CALL FTPKYS(IUNIT,'INSTRUME','FRIDA','instrument',ISTATUS)
+        CALL FTPPRE(IUNIT,1,1,NX1*NX2*NX3,CUBE,ISTATUS)
+        CALL FTCLOS(IUNIT,ISTATUS)
+        CALL CHECK_INT('CFITSIO status writing FRIDA cube',ISTATUS,0)
+!
+        CALL SLEEFITS(FILE_CUBEF,.FALSE.,0,1,.FALSE.,0) !answers: <empty> x 2
+        CALL CHECK_INT('FRIDA RSS (defaults) NAXIS1',NAXIS(1,1),NX3)
+        CALL CHECK_INT('FRIDA RSS (defaults) NAXIS2',NAXIS(2,1),NX1*NX2/2)
+        CALL CHECK_TRUE('FRIDA RSS (defaults) pixel values', &
+         ALL(IMAGEN(1:NX3,1:NX1*NX2/2,1).EQ.IMAGEN(1:NX3,1:NX1*NX2/2,9)))
+        CALL CHECK_INT('FRIDA RSS (defaults): pixels per slice', &
+         NSLICEPIX(1),NX2)
+! slices along NAXIS1: 2 does not divide NAXIS2=3, so the default is 1
+        CALL SLEEFITS(FILE_CUBEF,.FALSE.,0,1,.FALSE.,0) !answers: -3, <empty>
+        CALL CHECK_INT('FRIDA RSS (option -3) NAXIS2',NAXIS(2,1),NX1*NX2)
+        CALL CHECK_INT('FRIDA RSS (option -3): pixels per slice', &
+         NSLICEPIX(1),NX1)
 !------------------------------------------------------------------------------
 ! single HDU with EXTEND=T: the extension number is not asked
         ISTATUS=0
@@ -457,6 +485,7 @@
         CALL DELETE_FILE(FILE_EXT1)
         CALL DELETE_FILE(FILE_CMP)
         CALL DELETE_FILE(FILE_CUBEW)
+        CALL DELETE_FILE(FILE_CUBEF)
         CALL DELETE_FILE(FILE_HDR)
         CALL DELETE_FILE(FILE_OUT)
         CALL DELETE_FILE(FILE_HDRW)
