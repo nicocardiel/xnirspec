@@ -4,7 +4,8 @@
 ! SUBPLOT), the shift of the columns of the IFU image (SHIFTIFU and
 ! IFU_CANSHIFT, buttons 57 and 58), the conversion of a cursor
 ! position into IFU coordinates (IFUCURSOR), and the 1D cuts drawn by
-! PCUTPLOT, whose range can also be shifted (CUT_CANSHIFT).
+! PCUTPLOT, whose range can also be shifted (CUT_CANSHIFT), and the
+! marker of the shifted range on the main image (PLOTCUTMARK).
 !
 ! Test cube: CUBE(J,I,K) = 100*I + J + 1000*K, with NC1 x NC2 x NC3 =
 ! 4 x 3 x 5. RSS images are built in the buffers as SLEEFITS does:
@@ -45,6 +46,9 @@
         LOGICAL LCUTSHOWN
         COMMON/BLKXYLIMPLOT/NX1,NX2,NY1,NY2
         COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
+        LOGICAL LCUTMARK,LCUTMARKDRAWN
+        COMMON/BLKCUTMARK/LCUTMARK,LCUTMARKDRAWN
+        INTEGER ICI,ILS
         INTEGER PGOPEN
 !
         INTEGER I,J,K,ID
@@ -312,6 +316,71 @@
         CALL CHECK_TRUE('SUBPLOT: cut no longer displayed',.NOT.LCUTSHOWN)
         CALL CHECK_TRUE('CUT_CANSHIFT: no cut displayed, none', &
          (.NOT.CUT_CANSHIFT(-1)).AND.(.NOT.CUT_CANSHIFT(1)))
+!------------------------------------------------------------------------------
+! PLOTCUTMARK: lines at the edges of the range (J1-0.5, J2+0.5), drawn
+! only when enabled, for the current buffer and within the displayed
+! region; LCUTMARKDRAWN tells whether a line has been drawn
+        CALL PGSVP(0.44,0.965,0.05,0.707)
+        CALL PGSWIN(0.5,5.5,0.5,12.5)
+        CALL PCUTPLOT('X',4,6,XPC,YPC)
+        CALL PGSCI(1)
+        CALL PGSLS(2)
+        LCUTMARK=.FALSE.
+        LCUTMARKDRAWN=.TRUE.
+        CALL PLOTCUTMARK
+        CALL CHECK_TRUE('PLOTCUTMARK: not enabled, not drawn', &
+         .NOT.LCUTMARKDRAWN)
+        LCUTMARK=.TRUE.
+        CALL PLOTCUTMARK
+        CALL CHECK_TRUE('PLOTCUTMARK: X cut rows 4-6, drawn',LCUTMARKDRAWN)
+        CALL PGQCI(ICI)
+        CALL PGQLS(ILS)
+        CALL CHECK_TRUE('PLOTCUTMARK: colour and line style restored', &
+         (ICI.EQ.1).AND.(ILS.EQ.2))
+        NCBUFF=2
+        CALL PLOTCUTMARK
+        CALL CHECK_TRUE('PLOTCUTMARK: cut of another buffer, not drawn', &
+         .NOT.LCUTMARKDRAWN)
+        NCBUFF=1
+! rows 4-6 (edges 3.5 and 6.5) outside the displayed rows 8-12
+        NY1=8
+        CALL PLOTCUTMARK
+        CALL CHECK_TRUE('PLOTCUTMARK: rows 4-6 outside rows 8-12', &
+         .NOT.LCUTMARKDRAWN)
+! the upper edge (6.5) is the lower edge of the displayed rows 7-12
+        NY1=7
+        CALL PLOTCUTMARK
+        CALL CHECK_TRUE('PLOTCUTMARK: rows 4-6, edge of rows 7-12', &
+         LCUTMARKDRAWN)
+        NY1=1
+! columns of a cut along Y (edges 1.5 and 3.5) and displayed column 5
+        CALL PCUTPLOT('Y',2,3,XPC,YPC)
+        NX1=5
+        CALL PLOTCUTMARK
+        CALL CHECK_TRUE('PLOTCUTMARK: Y cut columns 2-3 outside column 5', &
+         .NOT.LCUTMARKDRAWN)
+        NX1=1
+        CALL PLOTCUTMARK
+        CALL CHECK_TRUE('PLOTCUTMARK: Y cut columns 2-3, drawn', &
+         LCUTMARKDRAWN)
+! columns 2-4 of the IFU image (upper edge 4.5) and displayed column 5
+        CALL PLOTIFU(1,2,4)
+        NX1=5
+        CALL PLOTCUTMARK
+        CALL CHECK_TRUE('PLOTCUTMARK: IFU columns 2-4, edge of column 5', &
+         LCUTMARKDRAWN)
+        NX1=1
+        NCBUFF=2
+        CALL PLOTCUTMARK
+        CALL CHECK_TRUE('PLOTCUTMARK: IFU image of another buffer', &
+         .NOT.LCUTMARKDRAWN)
+        NCBUFF=1
+! nothing displayed in the upper-left plot area
+        CALL SUBPLOT(NC3,1,NC3,XP,YP,EP,EP,.TRUE.,.TRUE.,.FALSE.,.FALSE., &
+         'x','y','test',1,201,1.0)
+        CALL PLOTCUTMARK
+        CALL CHECK_TRUE('PLOTCUTMARK: no cut nor IFU image displayed', &
+         .NOT.LCUTMARKDRAWN)
         CALL PGCLOS
 !
         CALL Deallocate_Array_IMAGEN

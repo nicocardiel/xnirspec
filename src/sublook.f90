@@ -81,6 +81,9 @@
         END IF
 ! boundaries between the slices of an RSS image obtained from a 3D cube
         CALL PLOTSLICES(NCBUFF)
+! rows or columns of the content of the upper-left plot area, when they
+! have been shifted with the buttons 57 and 58 (not in postscript plots)
+        IF(.NOT.LREVERSE) CALL PLOTCUTMARK
 ! axis labels with character height CHAXES (as the wavelength scale, see
 ! WVSCALEBOX), so that the numbers of the X axis leave room for the label
 ! written by PLOTVERSION in the lower-right corner of the window

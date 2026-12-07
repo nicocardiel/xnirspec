@@ -215,6 +215,8 @@
         INTEGER IDIRIFU                 !direction of the shift (-1 or +1)
         LOGICAL LCUTSHOWN          !a 1D cut is displayed (see PCUTPLOT)
         INTEGER ICUTAXIS,ICUTBUFF,ICUT1,ICUT2   !axis, buffer and range of it
+        LOGICAL LCUTMARK,LCUTMARKDRAWN   !range marked on the image (enabled,
+                                        !displayed), see PLOTCUTMARK
         LOGICAL LIFUCUR                      !cursor on the IFU image
         REAL XIFU,YIFU,SIGIFU           !IFU coordinates and signal (cursor)
         LOGICAL LFITCUT                  !.TRUE. if PCUTGAUSS fitted the cut
@@ -276,6 +278,7 @@
         COMMON/BLKLOVERCUTS/LOVERCUTS
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
         COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
+        COMMON/BLKCUTMARK/LCUTMARK,LCUTMARKDRAWN
         COMMON/BLKPALETTE/NPALETTE
         COMMON/BLKLDS9REG/LDS9REG
         COMMON/BLKLASCREG/LASCREG
@@ -434,6 +437,9 @@
         ICUTBUFF=0
         ICUT1=0
         ICUT2=0
+! range of the 1D cut or IFU image not marked on the image (PLOTCUTMARK)
+        LCUTMARK=.FALSE.
+        LCUTMARKDRAWN=.FALSE.
 !
         LFIRSTPLOT=.TRUE.
         LBOUNDARY=.FALSE.
@@ -725,6 +731,7 @@
             NY1=1
             NY2=NAXIS(2,NCBUFF)
             CALL STATISTIC(NCBUFF,NX1,NX2,NY1,NY2,.FALSE.,.TRUE.,.TRUE.,0.0,.FALSE.)
+            LCUTMARK=.FALSE.         !new image: no range marked (PLOTCUTMARK)
             IF(LFIRSTPLOT)THEN
               CALL ACTIVEBUT(JUST,MODECUT)
               IF(FSIGMA.GT.0.0)THEN
@@ -1197,6 +1204,7 @@
               ELSE
                 CALL STATISTIC(NCBUFF,NX1,NX2,NY1,NY2,.FALSE.,.TRUE.,.TRUE.,0.0,.FALSE.)
               END IF
+              LCUTMARK=.FALSE.         !new image: no range marked (PLOTCUTMARK)
               IF(LFIRSTPLOT)THEN
                 CALL ACTIVEBUT(JUST,MODECUT)
                 IF(FSIGMA.GT.0.0)THEN
@@ -1868,6 +1876,21 @@
           ELSEIF(NB.EQ.16)THEN
             CALL BUTTON(NB,'[x] cut',5)
             CALL PCUT('X',MODECUT,K1,K2,XP,YP)
+! the range selected with the cursor is not marked on the image: remove
+! the marker of the range shifted with buttons 57 and 58 (PLOTCUTMARK), if
+! any, by redrawing the image
+            LCUTMARK=.FALSE.
+            IF(LCUTMARKDRAWN)THEN
+              CALL SUBLOOK(.TRUE.,NCBUFF,.FALSE.)
+              IF(LSTACK.AND.(NSTACK.GT.0))THEN
+                CALL PGSCI(3)
+                CALL PGPOINT(NSTACK,XSTACK,YSTACK,21)
+                CALL PGSCI(1)
+              END IF
+              IF(LPBOUND) CALL PBOUND
+              IF(LPMAPP) CALL PMAPP
+              IF(LPWAVE) CALL PWAVE(NDEGWV,CWV)
+            END IF
             CALL BUTTON(NB,'[x] cut',0)
             CALL BUTTON(NB,'[x] cut',NCOLOR2)
             CALL OVERBUTTON(.TRUE.,NCOLOR4)
@@ -1875,6 +1898,21 @@
           ELSEIF(NB.EQ.17)THEN
             CALL BUTTON(NB,'[y] cut',5)
             CALL PCUT('Y',MODECUT,K1,K2,XP,YP)
+! the range selected with the cursor is not marked on the image: remove
+! the marker of the range shifted with buttons 57 and 58 (PLOTCUTMARK), if
+! any, by redrawing the image
+            LCUTMARK=.FALSE.
+            IF(LCUTMARKDRAWN)THEN
+              CALL SUBLOOK(.TRUE.,NCBUFF,.FALSE.)
+              IF(LSTACK.AND.(NSTACK.GT.0))THEN
+                CALL PGSCI(3)
+                CALL PGPOINT(NSTACK,XSTACK,YSTACK,21)
+                CALL PGSCI(1)
+              END IF
+              IF(LPBOUND) CALL PBOUND
+              IF(LPMAPP) CALL PMAPP
+              IF(LPWAVE) CALL PWAVE(NDEGWV,CWV)
+            END IF
             CALL BUTTON(NB,'[y] cut',0)
             CALL BUTTON(NB,'[y] cut',NCOLOR2)
             CALL OVERBUTTON(.TRUE.,NCOLOR4)
@@ -2514,6 +2552,7 @@
               NY1=1
               NY2=NAXIS(2,NCBUFF)
               CALL STATISTIC(NCBUFF,NX1,NX2,NY1,NY2,.FALSE.,.TRUE.,.TRUE.,0.0,.FALSE.)
+              LCUTMARK=.FALSE.         !new image: no range marked (PLOTCUTMARK)
               IF(LFIRSTPLOT)THEN
                 CALL ACTIVEBUT(JUST,MODECUT)
                 IF(FSIGMA.GT.0.0)THEN
@@ -2913,7 +2952,8 @@
 ! upper-left plot area: the columns of the IFU image (to the left with 57,
 ! to the right with 58), the rows of a cut along X (down with 57, up with
 ! 58) or the columns of a cut along Y (left/right); only active when the
-! shift is possible (IFU_CANSHIFT, CUT_CANSHIFT and OVERBUTTON)
+! shift is possible (IFU_CANSHIFT, CUT_CANSHIFT and OVERBUTTON); the new
+! range is marked on the image (PLOTCUTMARK)
           ELSEIF((NB.EQ.57).OR.(NB.EQ.58))THEN
             IF(NB.EQ.57)THEN
               IDIRIFU=-1
@@ -2964,6 +3004,22 @@
                 WRITE(*,*) JIFU2
                 CALL PCUTPLOT('Y',JIFU1,JIFU2,XP,YP)
               END IF
+            END IF
+! mark the new range on the image; if the previous range is marked, the
+! image is redrawn (SUBLOOK calls PLOTCUTMARK)
+            LCUTMARK=.TRUE.
+            IF(LCUTMARKDRAWN)THEN
+              CALL SUBLOOK(.TRUE.,NCBUFF,.FALSE.)
+              IF(LSTACK.AND.(NSTACK.GT.0))THEN
+                CALL PGSCI(3)
+                CALL PGPOINT(NSTACK,XSTACK,YSTACK,21)
+                CALL PGSCI(1)
+              END IF
+              IF(LPBOUND) CALL PBOUND
+              IF(LPMAPP) CALL PMAPP
+              IF(LPWAVE) CALL PWAVE(NDEGWV,CWV)
+            ELSE
+              CALL PLOTCUTMARK
             END IF
             CALL OVERBUTTON(.TRUE.,NCOLOR4)
 !------------------------------------------------------------------------------

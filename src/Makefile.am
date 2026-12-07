@@ -124,6 +124,7 @@ pcutplot.f90 \
 pcutgauss.f90 \
 plot3dbars.f90 \
 plotascreg.f90 \
+plotcutmark.f90 \
 plotds9reg.f90 \
 plotifu.f90 \
 plotslices.f90 \
