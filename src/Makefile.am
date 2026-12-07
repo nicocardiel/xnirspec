@@ -97,6 +97,7 @@ ifbutton.f90 \
 ifu_available.f90 \
 ifu_canshift.f90 \
 ifu_hide.f90 \
+ifucursor.f90 \
 ifuimage.f90 \
 intersec.f90 \
 leecolumn.f90 \

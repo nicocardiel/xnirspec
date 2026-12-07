@@ -213,6 +213,8 @@
         INTEGER IFUBUFF,IFUJ1,IFUJ2       !buffer and columns of the IFU image
         INTEGER JIFU1,JIFU2              !shifted columns of the IFU image
         INTEGER IDIRIFU                 !direction of the shift (-1 or +1)
+        LOGICAL LIFUCUR                      !cursor on the IFU image
+        REAL XIFU,YIFU,SIGIFU           !IFU coordinates and signal (cursor)
         LOGICAL LFITCUT                  !.TRUE. if PCUTGAUSS fitted the cut
         LOGICAL LSAVEDCUT                  !.TRUE. if PSAVECUT saved the cut
         REAL X0FITCUT,SIGMAFITCUT,AMPFITCUT     !gaussian fitted by PCUTGAUSS
@@ -879,6 +881,19 @@
                         WRITE(*,*)
                       END IF
                     END IF
+                  END IF
+                ELSE
+! outside the main image: cursor on the IFU image of the upper-left panel?
+                  CALL IFUCURSOR(XC,YC,LIFUCUR,XIFU,YIFU,SIGIFU)
+                  IF(LIFUCUR)THEN
+                    WRITE(CIXC,*) XIFU
+                    CALL RMBLANK(CIXC,CIXC,L1)
+                    WRITE(CIYC,*) YIFU
+                    CALL RMBLANK(CIYC,CIYC,L3)
+                    WRITE(CSIGNAL,*) SIGIFU
+                    CALL RMBLANK(CSIGNAL,CSIGNAL,L4)
+                    WRITE(*,101) '=> IFU cursor at X='//CIXC(1:L1)//', Y='// &
+                     CIYC(1:L3)//', signal='//CSIGNAL(1:L4)
                   END IF
                 END IF
               END IF

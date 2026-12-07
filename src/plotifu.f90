@@ -25,7 +25,10 @@
 ! to it. The
 ! buffer and the columns are stored in the COMMON block BLKIFU (IFUBUFF,
 ! IFUJ1, IFUJ2), with LIFUSHOWN=.TRUE., so that the image can be redrawn
-! with new cuts (REPLOTIFU). The viewport, window,
+! with new cuts (REPLOTIFU). The viewport actually used by the image (after
+! PGWNAD) is stored in the COMMON block BLKIFUVP (XVIFU1, XVIFU2, YVIFU1,
+! YVIFU2, in NDC), so that a click on it can be converted into IFU
+! coordinates (IFUCURSOR). The viewport, window,
 ! character height and colour index are restored on exit.
 !------------------------------------------------------------------------------
         SUBROUTINE PLOTIFU(NBUFF,J1,J2)
@@ -66,6 +69,8 @@
         COMMON/BLKBGFG/BG,FG
         COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
+        REAL XVIFU1,XVIFU2,YVIFU1,YVIFU2
+        COMMON/BLKIFUVP/XVIFU1,XVIFU2,YVIFU1,YVIFU2
 !------------------------------------------------------------------------------
         NC1=NCUBE(1,NBUFF)
         NC2=NCUBE(2,NBUFF)
@@ -89,6 +94,7 @@
         CALL PGSCH(0.8)
         CALL PGSVP(XV1IFU,XV2IFU,YV1IFU,YTOPPLOT)
         CALL PGWNAD(0.5,REAL(NC1)+0.5,0.5,REAL(NC2)+0.5)
+        CALL PGQVP(0,XVIFU1,XVIFU2,YVIFU1,YVIFU2)  !viewport of the IFU image
         CALL PGIMAG(FIFU,NC1,NC2,1,NC1,1,NC2,FG,BG,TR)  !as in SUBLOOK
         CALL PGSCI(1)
 ! Y labels perpendicular to the axis ('V'), so that they do not overlap

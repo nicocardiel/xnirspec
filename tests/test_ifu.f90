@@ -1,8 +1,9 @@
 !------------------------------------------------------------------------------
 ! Unit tests for the IFU reconstruction of RSS images: IFU_AVAILABLE,
 ! IFUIMAGE, PLOTIFU (with the PGPLOT /NULL device), IFU_HIDE (through
-! SUBPLOT), and the shift of the columns of the IFU image (SHIFTIFU and
-! IFU_CANSHIFT, buttons 57 and 58).
+! SUBPLOT), the shift of the columns of the IFU image (SHIFTIFU and
+! IFU_CANSHIFT, buttons 57 and 58), and the conversion of a cursor
+! position into IFU coordinates (IFUCURSOR).
 !
 ! Test cube: CUBE(J,I,K) = 100*I + J + 1000*K, with NC1 x NC2 x NC3 =
 ! 4 x 3 x 5. RSS images are built in the buffers as SLEEFITS does:
@@ -29,6 +30,10 @@
 !
         LOGICAL IFU_AVAILABLE,IFU_CANSHIFT
         INTEGER JA,JB
+        LOGICAL LIN
+        REAL XIFU,YIFU,SIGIFU,XN,YN,XCUR,YCUR
+        REAL XVIFU1,XVIFU2,YVIFU1,YVIFU2
+        COMMON/BLKIFUVP/XVIFU1,XVIFU2,YVIFU1,YVIFU2
         INTEGER PGOPEN
 !
         INTEGER I,J,K,ID
@@ -208,6 +213,31 @@
         CALL CHECK_INT('PLOTIFU: IFUBUFF',IFUBUFF,1)
         CALL CHECK_INT('PLOTIFU: IFUJ1',IFUJ1,2)
         CALL CHECK_INT('PLOTIFU: IFUJ2',IFUJ2,4)
+! IFUCURSOR: the current viewport and window are those of a main image
+! (5 x 12 pixels on the right of the window); the cursor is placed at the
+! centre of the IFU pixel (2,3), whose NDC position is computed from the
+! viewport stored by PLOTIFU, and converted into world coordinates
+        CALL PGSVP(0.44,0.965,0.05,0.707)
+        CALL PGSWIN(0.5,5.5,0.5,12.5)
+        XN=XVIFU1+(2.0-0.5)/REAL(NC1)*(XVIFU2-XVIFU1)
+        YN=YVIFU1+(3.0-0.5)/REAL(NC2)*(YVIFU2-YVIFU1)
+        XCUR=0.5+(XN-0.44)/(0.965-0.44)*5.0
+        YCUR=0.5+(YN-0.05)/(0.707-0.05)*12.0
+        CALL IFUCURSOR(XCUR,YCUR,LIN,XIFU,YIFU,SIGIFU)
+        CALL CHECK_TRUE('IFUCURSOR: on the IFU image',LIN)
+        CALL CHECK_REAL('IFUCURSOR: X',XIFU,2.0,0.0,1.E-3)
+        CALL CHECK_REAL('IFUCURSOR: Y',YIFU,3.0,0.0,1.E-3)
+        CALL CHECK_REAL('IFUCURSOR: signal (mean of columns 2-4)',SIGIFU, &
+         SUM(CUBE(2,3,2:4))/3.0,1.E-6,0.0)
+! a click on the main image (centre of its viewport) is not on the IFU
+        CALL IFUCURSOR(3.0,6.5,LIN,XIFU,YIFU,SIGIFU)
+        CALL CHECK_TRUE('IFUCURSOR: on the main image, not on the IFU', &
+         .NOT.LIN)
+! no IFU image displayed
+        LIFUSHOWN=.FALSE.
+        CALL IFUCURSOR(XCUR,YCUR,LIN,XIFU,YIFU,SIGIFU)
+        CALL CHECK_TRUE('IFUCURSOR: no IFU image displayed',.NOT.LIN)
+        LIFUSHOWN=.TRUE.
 ! REPLOTIFU redraws the same IFU image (the stored values do not change)
         NCBUFF=1
         CALL REPLOTIFU
