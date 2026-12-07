@@ -55,6 +55,7 @@ creatergb.f90 \
 cubspl.f90 \
 cubsplx.f90 \
 cut_canshift.f90 \
+cut_newbuff.f90 \
 cutcontfit.f90 \
 cutgaussfit.f90 \
 delwavecal.f90 \

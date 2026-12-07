@@ -9,7 +9,8 @@
 ! manual limits of the cuts (button 44, COMMON BLKMANLIM) in PCUTPLOT,
 ! and the IFU reconstruction of MEGARA LCB RSS images (COMMON BLKMEGARA:
 ! IFU_AVAILABLE, propagation by SLICES_COPY/CLEAR/SHIFT/FLIP, PLOTIFU with
-! MEGARA_PLOT, IFUCURSOR).
+! MEGARA_PLOT, IFUCURSOR), and the update of the IFU image or 1D cut
+! after a change of buffer (CUT_NEWBUFF).
 !
 ! Test cube: CUBE(J,I,K) = 100*I + J + 1000*K, with NC1 x NC2 x NC3 =
 ! 4 x 3 x 5. RSS images are built in the buffers as SLEEFITS does:
@@ -44,7 +45,7 @@
 !
         LOGICAL IFU_AVAILABLE,IFU_CANSHIFT
         INTEGER JA,JB
-        LOGICAL LIN
+        LOGICAL LIN,LDONE
         REAL XIFU,YIFU,SIGIFU,XN,YN,XCUR,YCUR
         REAL XVIFU1,XVIFU2,YVIFU1,YVIFU2
         COMMON/BLKIFUVP/XVIFU1,XVIFU2,YVIFU1,YVIFU2
@@ -543,7 +544,84 @@
         NCBUFF=6
         CALL CHECK_TRUE('MEGARA IFU_CANSHIFT: left and right', &
          IFU_CANSHIFT(-1).AND.IFU_CANSHIFT(1))
+!------------------------------------------------------------------------------
+! CUT_NEWBUFF: buffers with the properties of #1 (#8: twice its values),
+! an RSS image of the same size read with IROTATE=180 (#9), an image of
+! the same size without RSS information (#10: #1 plus 0.5), and a copy of
+! the MEGARA buffer #6 (#11: plus 1)
+        IMAGEN(1:NC3,1:NYRSS,8)=2.0*IMAGEN(1:NC3,1:NYRSS,1)
+        CALL SET_RSS(8,NC3,NYRSS,NC2,(/NC1,NC2,NC3/),1,-2,0)
+        CALL SET_RSS(9,NC3,NYRSS,NC2,(/NC1,NC2,NC3/),1,-2,180)
+        IMAGEN(1:NC3,1:NYRSS,10)=IMAGEN(1:NC3,1:NYRSS,1)+0.5
+        CALL SLICES_CLEAR(10)
+        NAXIS(:,10)=(/NC3,NYRSS/)
+        IMAGEN(1:NC3,1:NFIBMEGARA,11)=IMAGEN(1:NC3,1:NFIBMEGARA,6)+1.0
+        NAXIS(:,11)=NAXIS(:,6)
+        CALL SLICES_COPY(6,11)
+! main image viewport and window, as for IFUCURSOR
+        CALL PGSVP(0.44,0.965,0.05,0.707)
+        CALL PGSWIN(0.5,5.5,0.5,12.5)
+        NX1=1
+        NX2=NC3
+        NY1=1
+        NY2=NYRSS
+        LCUTMARK=.FALSE.
+! IFU image of #1, columns 2-4
+        CALL PLOTIFU(1,2,4)
+        NCBUFF=8
+        CALL CUT_NEWBUFF(LDONE)
+        CALL CHECK_TRUE('CUT_NEWBUFF IFU: same properties, redrawn',LDONE)
+        CALL CHECK_TRUE('CUT_NEWBUFF IFU: new buffer, same columns', &
+         LIFUSHOWN.AND.(IFUBUFF.EQ.8).AND.(IFUJ1.EQ.2).AND.(IFUJ2.EQ.4))
+        CALL CUT_NEWBUFF(LDONE)
+        CALL CHECK_TRUE('CUT_NEWBUFF IFU: already the current buffer', &
+         .NOT.LDONE)
+        NCBUFF=9
+        CALL CUT_NEWBUFF(LDONE)
+        CALL CHECK_TRUE('CUT_NEWBUFF IFU: other IROTATE, not redrawn', &
+         (.NOT.LDONE).AND.(IFUBUFF.EQ.8))
+        NCBUFF=10
+        CALL CUT_NEWBUFF(LDONE)
+        CALL CHECK_TRUE('CUT_NEWBUFF IFU: no RSS, not redrawn', &
+         (.NOT.LDONE).AND.(IFUBUFF.EQ.8))
+        NCBUFF=6
+        CALL CUT_NEWBUFF(LDONE)
+        CALL CHECK_TRUE('CUT_NEWBUFF IFU: other size, not redrawn', &
+         (.NOT.LDONE).AND.(IFUBUFF.EQ.8))
+! IFU image of the MEGARA buffer #6, then #11 (with the range marked)
+        CALL PLOTIFU(6,2,4)
+        NCBUFF=11
+        LCUTMARK=.TRUE.
+        CALL CUT_NEWBUFF(LDONE)
+        CALL CHECK_TRUE('CUT_NEWBUFF MEGARA: redrawn for #11', &
+         LDONE.AND.(IFUBUFF.EQ.11).AND.(IFUJ1.EQ.2).AND.(IFUJ2.EQ.4))
+        NCBUFF=8
+        CALL CUT_NEWBUFF(LDONE)
+        CALL CHECK_TRUE('CUT_NEWBUFF MEGARA: not for a cube RSS', &
+         (.NOT.LDONE).AND.(IFUBUFF.EQ.11))
+! 1D cut along X of #1 (rows 4-6), then #10 (same size, no RSS needed),
+! with the range marked
+        NCBUFF=1
+        CALL PCUTPLOT('X',4,6,XPC,YPC)
+        NCBUFF=10
+        LCUTMARK=.TRUE.
+        CALL CUT_NEWBUFF(LDONE)
+        CALL CHECK_TRUE('CUT_NEWBUFF cut: redrawn for #10',LDONE)
+        CALL CHECK_TRUE('CUT_NEWBUFF cut: same axis and rows', &
+         LCUTSHOWN.AND.(ICUTBUFF.EQ.10).AND.(ICUTAXIS.EQ.1).AND. &
+         (ICUT1.EQ.4).AND.(ICUT2.EQ.6))
+        CALL CHECK_TRUE('CUT_NEWBUFF cut: values of #10', &
+         ALL(ABS(YPB(1:NC3,10)-(SUM(IMAGEN(1:NC3,4:6,1),DIM=2)/3.0+0.5)) &
+         .LE.1.E-6*ABS(YPB(1:NC3,10))))
+        CALL CHECK_TRUE('CUT_NEWBUFF cut: range marked on the new image', &
+         LCUTMARKDRAWN)
+        NCBUFF=6
+        CALL CUT_NEWBUFF(LDONE)
+        CALL CHECK_TRUE('CUT_NEWBUFF cut: other size, not redrawn', &
+         (.NOT.LDONE).AND.(ICUTBUFF.EQ.10))
+        LCUTMARK=.FALSE.
         LIFUSHOWN=.FALSE.
+        LCUTSHOWN=.FALSE.
         NX1=1
         NX2=NC3
         CALL PGCLOS

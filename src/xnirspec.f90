@@ -224,6 +224,7 @@
         LOGICAL LIFUCUR                      !cursor on the IFU image
         REAL XIFU,YIFU,SIGIFU           !IFU coordinates and signal (cursor)
         INTEGER IFIBCUR                   !MEGARA fibre under the cursor
+        LOGICAL LCUTNEWBUFF      !upper-left plot redrawn for the new buffer
         LOGICAL LFITCUT                  !.TRUE. if PCUTGAUSS fitted the cut
         LOGICAL LSAVEDCUT                  !.TRUE. if PSAVECUT saved the cut
         REAL X0FITCUT,SIGMAFITCUT,AMPFITCUT     !gaussian fitted by PCUTGAUSS
@@ -2869,6 +2870,8 @@
                 NY2=NAXIS(2,NCBUFF)
                 CALL SUBLOOK(.FALSE.,NCBUFF,.FALSE.)
               END IF
+! IFU image or 1D cut of the new buffer, if it has the same properties
+              CALL CUT_NEWBUFF(LCUTNEWBUFF)
             END IF
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.41)THEN
@@ -3012,6 +3015,8 @@
                 NY2=NAXIS(2,NCBUFF)
                 CALL SUBLOOK(.FALSE.,NCBUFF,.FALSE.)
               END IF
+! IFU image or 1D cut of the new buffer, if it has the same properties
+              CALL CUT_NEWBUFF(LCUTNEWBUFF)
             END IF
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.51)THEN
