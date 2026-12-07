@@ -6,7 +6,10 @@
 ! position into IFU coordinates (IFUCURSOR), and the 1D cuts drawn by
 ! PCUTPLOT, whose range can also be shifted (CUT_CANSHIFT), and the
 ! marker of the shifted range on the main image (PLOTCUTMARK), and the
-! manual limits of the cuts (button 44, COMMON BLKMANLIM) in PCUTPLOT.
+! manual limits of the cuts (button 44, COMMON BLKMANLIM) in PCUTPLOT,
+! and the IFU reconstruction of MEGARA LCB RSS images (COMMON BLKMEGARA:
+! IFU_AVAILABLE, propagation by SLICES_COPY/CLEAR/SHIFT/FLIP, PLOTIFU with
+! MEGARA_PLOT, IFUCURSOR).
 !
 ! Test cube: CUBE(J,I,K) = 100*I + J + 1000*K, with NC1 x NC2 x NC3 =
 ! 4 x 3 x 5. RSS images are built in the buffers as SLEEFITS does:
@@ -16,6 +19,10 @@
 !   #3: #1 with IROTATE=180 (both axes reversed)
 !   #4: #1 with IROTATE=90 (IFU not available)
 !   #5: no RSS image
+!   #6: MEGARA LCB RSS image, NC3 x 623, value 10*K + I (column K, row or
+!       fibre I); fibres on a hexagonal grid (MEGARA_POS, distance 1
+!       between adjacent fibres), sky fibres 610-616 placed on fibre 620,
+!       fibre 600 invalid
 ! The IFU image for the columns K1 to K2 is the mean over K of the RSS
 ! values of the corresponding row.
 !------------------------------------------------------------------------------
@@ -28,6 +35,7 @@
         INCLUDE 'interface_xypb.inc'
         INCLUDE 'dimensions.inc'
         INCLUDE 'largest.inc'
+        INCLUDE 'megara.inc'
 !
         INTEGER NC1,NC2,NC3
         PARAMETER (NC1=4,NC2=3,NC3=5)
@@ -40,6 +48,11 @@
         REAL XIFU,YIFU,SIGIFU,XN,YN,XCUR,YCUR
         REAL XVIFU1,XVIFU2,YVIFU1,YVIFU2
         COMMON/BLKIFUVP/XVIFU1,XVIFU2,YVIFU1,YVIFU2
+        REAL XWIFU1,XWIFU2,YWIFU1,YWIFU2
+        COMMON/BLKIFUWIN/XWIFU1,XWIFU2,YWIFU1,YWIFU2
+        INTEGER IFIB
+        REAL XF,YF,RHEX
+        REAL XD1,XD2,YD1,YD2
         LOGICAL CUT_CANSHIFT
         REAL, ALLOCATABLE :: XPC(:),YPC(:)
         INTEGER NX1,NX2,NY1,NY2
@@ -240,6 +253,9 @@
         CALL CHECK_INT('PLOTIFU: IFUBUFF',IFUBUFF,1)
         CALL CHECK_INT('PLOTIFU: IFUJ1',IFUJ1,2)
         CALL CHECK_INT('PLOTIFU: IFUJ2',IFUJ2,4)
+        CALL CHECK_TRUE('PLOTIFU: window of the IFU image', &
+         (XWIFU1.EQ.0.5).AND.(XWIFU2.EQ.REAL(NC1)+0.5).AND. &
+         (YWIFU1.EQ.0.5).AND.(YWIFU2.EQ.REAL(NC2)+0.5))
 ! IFUCURSOR: the current viewport and window are those of a main image
 ! (5 x 12 pixels on the right of the window); the cursor is placed at the
 ! centre of the IFU pixel (2,3), whose NDC position is computed from the
@@ -250,19 +266,20 @@
         YN=YVIFU1+(3.0-0.5)/REAL(NC2)*(YVIFU2-YVIFU1)
         XCUR=0.5+(XN-0.44)/(0.965-0.44)*5.0
         YCUR=0.5+(YN-0.05)/(0.707-0.05)*12.0
-        CALL IFUCURSOR(XCUR,YCUR,LIN,XIFU,YIFU,SIGIFU)
+        CALL IFUCURSOR(XCUR,YCUR,LIN,XIFU,YIFU,SIGIFU,IFIB)
         CALL CHECK_TRUE('IFUCURSOR: on the IFU image',LIN)
         CALL CHECK_REAL('IFUCURSOR: X',XIFU,2.0,0.0,1.E-3)
         CALL CHECK_REAL('IFUCURSOR: Y',YIFU,3.0,0.0,1.E-3)
         CALL CHECK_REAL('IFUCURSOR: signal (mean of columns 2-4)',SIGIFU, &
          SUM(CUBE(2,3,2:4))/3.0,1.E-6,0.0)
+        CALL CHECK_INT('IFUCURSOR: no fibre for a cube',IFIB,0)
 ! a click on the main image (centre of its viewport) is not on the IFU
-        CALL IFUCURSOR(3.0,6.5,LIN,XIFU,YIFU,SIGIFU)
+        CALL IFUCURSOR(3.0,6.5,LIN,XIFU,YIFU,SIGIFU,IFIB)
         CALL CHECK_TRUE('IFUCURSOR: on the main image, not on the IFU', &
          .NOT.LIN)
 ! no IFU image displayed
         LIFUSHOWN=.FALSE.
-        CALL IFUCURSOR(XCUR,YCUR,LIN,XIFU,YIFU,SIGIFU)
+        CALL IFUCURSOR(XCUR,YCUR,LIN,XIFU,YIFU,SIGIFU,IFIB)
         CALL CHECK_TRUE('IFUCURSOR: no IFU image displayed',.NOT.LIN)
         LIFUSHOWN=.TRUE.
 ! REPLOTIFU redraws the same IFU image (the stored values do not change)
@@ -420,6 +437,109 @@
          .NOT.LMANLIM)
         CALL CHECK_TRUE('PCUTPLOT Y after manual X: automatic limits', &
          (XMIN.GT.0.0).AND.(XMAX.LT.13.0).AND.(YMAX.LT.9000.0))
+!------------------------------------------------------------------------------
+! MEGARA LCB RSS image in buffer #6
+        NAXIS(:,6)=(/NC3,NFIBMEGARA/)
+        DO I=1,NFIBMEGARA
+          DO K=1,NC3
+            IMAGEN(K,I,6)=10.0*REAL(K)+REAL(I)
+          END DO
+          CALL MEGARA_POS(I,XFIB(I,6),YFIB(I,6))
+          IFIBFLAG(I,6)=1
+        END DO
+        IFIBFLAG(610:616,6)=0
+        IFIBFLAG(600,6)=2
+        HEXSIZE(6)=1.0
+        CFIBUNIT(6)='arcsec'
+        CALL CHECK_TRUE('MEGARA: IFU not available before LMEGARA', &
+         .NOT.IFU_AVAILABLE(6))
+        LMEGARA(6)=.TRUE.
+        CALL CHECK_TRUE('MEGARA: IFU_AVAILABLE',IFU_AVAILABLE(6))
+        NAXIS(2,6)=NFIBMEGARA-1
+        CALL CHECK_TRUE('MEGARA: not available with 622 rows', &
+         .NOT.IFU_AVAILABLE(6))
+        NAXIS(2,6)=NFIBMEGARA
+! propagation of the fibre information to buffer #7
+        CALL SLICES_COPY(6,7)
+        CALL CHECK_TRUE('MEGARA: SLICES_COPY',LMEGARA(7).AND. &
+         (HEXSIZE(7).EQ.1.0).AND.ALL(XFIB(:,7).EQ.XFIB(:,6)).AND. &
+         (CFIBUNIT(7).EQ.'arcsec').AND. &
+         ALL(IFIBFLAG(:,7).EQ.IFIBFLAG(:,6)))
+        CALL SLICES_SHIFT(7,2.0,0.0)
+        CALL CHECK_TRUE('MEGARA: kept after a shift along X',LMEGARA(7))
+        CALL SLICES_SHIFT(7,0.0,1.0)
+        CALL CHECK_TRUE('MEGARA: removed by a shift along Y', &
+         .NOT.LMEGARA(7))
+        CALL SLICES_COPY(6,7)
+        CALL SLICES_FLIP(7,1,1,NC3)
+        CALL CHECK_TRUE('MEGARA: kept after a flip along X',LMEGARA(7))
+        CALL SLICES_FLIP(7,2,1,NFIBMEGARA)
+        CALL CHECK_TRUE('MEGARA: removed by a flip along Y', &
+         .NOT.LMEGARA(7))
+        CALL SLICES_COPY(6,7)
+        CALL SLICES_CLEAR(7)
+        CALL CHECK_TRUE('MEGARA: removed by SLICES_CLEAR',.NOT.LMEGARA(7))
+        CALL CHECK_TRUE('MEGARA: buffer #6 unchanged',LMEGARA(6))
+! PLOTIFU: hexagons; the window contains the displayed fibres (sky fibres
+! excluded) plus half a hexagon
+        CALL PLOTIFU(6,2,4)
+        CALL CHECK_TRUE('MEGARA PLOTIFU: LIFUSHOWN',LIFUSHOWN)
+        CALL CHECK_INT('MEGARA PLOTIFU: IFUBUFF',IFUBUFF,6)
+        RHEX=1.0/SQRT(3.0)
+        CALL CHECK_REAL('MEGARA PLOTIFU: window X1',XWIFU1, &
+         -RHEX-0.5,1.E-5,1.E-5)
+        CALL CHECK_REAL('MEGARA PLOTIFU: window X2',XWIFU2, &
+         MAXVAL(XFIB(:,6),MASK=(IFIBFLAG(:,6).NE.0))+RHEX+0.5,1.E-5,1.E-5)
+        CALL CHECK_REAL('MEGARA PLOTIFU: window Y1',YWIFU1,-1.0,1.E-5,1.E-5)
+        CALL CHECK_REAL('MEGARA PLOTIFU: window Y2',YWIFU2, &
+         MAXVAL(YFIB(:,6),MASK=(IFIBFLAG(:,6).NE.0))+1.0,1.E-5,1.E-5)
+! same scale in device pixels along X and Y (viewport stored in BLKIFUVP,
+! converted into device coordinates with the size of the view surface)
+        CALL PGQVSZ(3,XD1,XD2,YD1,YD2)
+        CALL CHECK_REAL('MEGARA PLOTIFU: same pixels per unit in X and Y', &
+         (XVIFU2-XVIFU1)*(XD2-XD1)/(XWIFU2-XWIFU1), &
+         (YVIFU2-YVIFU1)*(YD2-YD1)/(YWIFU2-YWIFU1),1.E-4,0.0)
+! IFUCURSOR (main image viewport and window as above)
+        CALL PGSVP(0.44,0.965,0.05,0.707)
+        CALL PGSWIN(0.5,5.5,0.5,12.5)
+        CALL MEGARA_POS(45,XF,YF)
+        CALL IFU2CUR(XF,YF,XCUR,YCUR)
+        CALL IFUCURSOR(XCUR,YCUR,LIN,XIFU,YIFU,SIGIFU,IFIB)
+        CALL CHECK_TRUE('MEGARA IFUCURSOR: on fibre 45',LIN.AND.(IFIB.EQ.45))
+        CALL CHECK_REAL('MEGARA IFUCURSOR: X',XIFU,XF,1.E-4,1.E-4)
+        CALL CHECK_REAL('MEGARA IFUCURSOR: Y',YIFU,YF,1.E-4,1.E-4)
+        CALL CHECK_REAL('MEGARA IFUCURSOR: signal (mean of columns 2-4)', &
+         SIGIFU,30.0+45.0,1.E-6,0.0)
+! near the right corner of fibre 45, still inside its hexagon
+        CALL IFU2CUR(XF+0.9*RHEX,YF,XCUR,YCUR)
+        CALL IFUCURSOR(XCUR,YCUR,LIN,XIFU,YIFU,SIGIFU,IFIB)
+        CALL CHECK_TRUE('MEGARA IFUCURSOR: near the corner of fibre 45', &
+         LIN.AND.(IFIB.EQ.45))
+! beyond the upper-right side of fibre 45: fibre 65 (next column, odd)
+        CALL IFU2CUR(XF+0.45,YF+0.4,XCUR,YCUR)
+        CALL IFUCURSOR(XCUR,YCUR,LIN,XIFU,YIFU,SIGIFU,IFIB)
+        CALL CHECK_TRUE('MEGARA IFUCURSOR: neighbour fibre 65', &
+         LIN.AND.(IFIB.EQ.65))
+! invalid fibre (drawn as an outline) and sky fibres (not drawn)
+        CALL MEGARA_POS(600,XF,YF)
+        CALL IFU2CUR(XF,YF,XCUR,YCUR)
+        CALL IFUCURSOR(XCUR,YCUR,LIN,XIFU,YIFU,SIGIFU,IFIB)
+        CALL CHECK_TRUE('MEGARA IFUCURSOR: invalid fibre 600', &
+         LIN.AND.(IFIB.EQ.600))
+        CALL MEGARA_POS(620,XF,YF)
+        CALL IFU2CUR(XF,YF,XCUR,YCUR)
+        CALL IFUCURSOR(XCUR,YCUR,LIN,XIFU,YIFU,SIGIFU,IFIB)
+        CALL CHECK_TRUE('MEGARA IFUCURSOR: fibre 620, not the sky fibres', &
+         LIN.AND.(IFIB.EQ.620))
+! margin of the window, outside all the hexagons
+        CALL IFU2CUR(XWIFU1+0.05,YWIFU1+0.05,XCUR,YCUR)
+        CALL IFUCURSOR(XCUR,YCUR,LIN,XIFU,YIFU,SIGIFU,IFIB)
+        CALL CHECK_TRUE('MEGARA IFUCURSOR: outside the hexagons',.NOT.LIN)
+! shift of the columns (buttons 57 and 58)
+        NCBUFF=6
+        CALL CHECK_TRUE('MEGARA IFU_CANSHIFT: left and right', &
+         IFU_CANSHIFT(-1).AND.IFU_CANSHIFT(1))
+        LIFUSHOWN=.FALSE.
         NX1=1
         NX2=NC3
         CALL PGCLOS
@@ -450,4 +570,43 @@
         IOPTCUBE(NB)=IOPT
         IROTCUBE(NB)=IROT
         END SUBROUTINE SET_RSS
+!------------------------------------------------------------------------------
+! SUBROUTINE MEGARA_POS(K,X,Y)
+!
+! Position of fibre K of buffer #6: hexagonal grid of columns of 20
+! fibres, at distance 1 between adjacent fibres (odd columns shifted by
+! 1/2 along Y); the sky fibres 610 to 616 are placed on fibre 620.
+!------------------------------------------------------------------------------
+        SUBROUTINE MEGARA_POS(K,X,Y)
+        INTEGER, INTENT(IN) :: K
+        REAL, INTENT(OUT) :: X,Y
+!
+        INTEGER KK,ICOL,IROW
+!
+        KK=K
+        IF((K.GE.610).AND.(K.LE.616)) KK=620
+        ICOL=(KK-1)/20
+        IROW=MOD(KK-1,20)
+        X=REAL(ICOL)*SQRT(3.0)/2.0
+        Y=REAL(IROW)+0.5*REAL(MOD(ICOL,2))
+        END SUBROUTINE MEGARA_POS
+!------------------------------------------------------------------------------
+! SUBROUTINE IFU2CUR(XW,YW,XC,YC)
+!
+! Convert the world coordinates (XW,YW) of the IFU image (viewport and
+! window stored by PLOTIFU in BLKIFUVP and BLKIFUWIN) into the world
+! coordinates (XC,YC) of the main image (viewport 0.44-0.965 x 0.05-0.707,
+! window 0.5-5.5 x 0.5-12.5), as given by the cursor.
+!------------------------------------------------------------------------------
+        SUBROUTINE IFU2CUR(XW,YW,XC,YC)
+        REAL, INTENT(IN) :: XW,YW
+        REAL, INTENT(OUT) :: XC,YC
+!
+        REAL XNN,YNN
+!
+        XNN=XVIFU1+(XW-XWIFU1)/(XWIFU2-XWIFU1)*(XVIFU2-XVIFU1)
+        YNN=YVIFU1+(YW-YWIFU1)/(YWIFU2-YWIFU1)*(YVIFU2-YVIFU1)
+        XC=0.5+(XNN-0.44)/(0.965-0.44)*5.0
+        YC=0.5+(YNN-0.05)/(0.707-0.05)*12.0
+        END SUBROUTINE IFU2CUR
         END PROGRAM TEST_IFU

@@ -5,10 +5,12 @@
 ! SLICE0=0.5; COMMON block BLKSLICES, see SLICES_COPY) and the geometry of
 ! the original cube (NCUBE=0, NOVERCUBE=1, IOPTCUBE=0, IROTCUBE=0; COMMON
 ! block BLKRSSCUBE, see RSSCUBE_STATUS), and the numbering of the slices
-! (NSLICES=0, ISLICE1=1, ISLICEDIR=1; COMMON block BLKSLICENUM). To be
-! used when a new image that is not an RSS image with the slice geometry
-! of a previous one is stored in the buffer. With NBUFF=0, all the buffers
-! are cleared.
+! (NSLICES=0, ISLICE1=1, ISLICEDIR=1; COMMON block BLKSLICENUM), and mark
+! the buffer as not containing a MEGARA LCB RSS image (LMEGARA=.FALSE.;
+! COMMON block BLKMEGARA, see MEGARA_FIBERS). To be used when a new image
+! that is not an RSS image with the slice geometry (or the fibres) of a
+! previous one is stored in the buffer. With NBUFF=0, all the buffers are
+! cleared.
 !
 ! Parameters
 ! ----------
@@ -20,6 +22,7 @@
         INTEGER NBUFF
 !
         INCLUDE 'dimensions.inc'
+        INCLUDE 'megara.inc'
 !
         INTEGER N1,N2
         INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
@@ -48,4 +51,5 @@
         NSLICES(N1:N2)=0
         ISLICE1(N1:N2)=1
         ISLICEDIR(N1:N2)=1
+        LMEGARA(N1:N2)=.FALSE.
         END

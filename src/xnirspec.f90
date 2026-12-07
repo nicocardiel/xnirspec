@@ -223,6 +223,7 @@
         REAL XMINPLOT,XMAXPLOT,YMINPLOT,YMAXPLOT   !limits of the 1D plot
         LOGICAL LIFUCUR                      !cursor on the IFU image
         REAL XIFU,YIFU,SIGIFU           !IFU coordinates and signal (cursor)
+        INTEGER IFIBCUR                   !MEGARA fibre under the cursor
         LOGICAL LFITCUT                  !.TRUE. if PCUTGAUSS fitted the cut
         LOGICAL LSAVEDCUT                  !.TRUE. if PSAVECUT saved the cut
         REAL X0FITCUT,SIGMAFITCUT,AMPFITCUT     !gaussian fitted by PCUTGAUSS
@@ -920,7 +921,7 @@
                   END IF
                 ELSE
 ! outside the main image: cursor on the IFU image of the upper-left panel?
-                  CALL IFUCURSOR(XC,YC,LIFUCUR,XIFU,YIFU,SIGIFU)
+                  CALL IFUCURSOR(XC,YC,LIFUCUR,XIFU,YIFU,SIGIFU,IFIBCUR)
                   IF(LIFUCUR)THEN
                     WRITE(CIXC,*) XIFU
                     CALL RMBLANK(CIXC,CIXC,L1)
@@ -928,8 +929,16 @@
                     CALL RMBLANK(CIYC,CIYC,L3)
                     WRITE(CSIGNAL,*) SIGIFU
                     CALL RMBLANK(CSIGNAL,CSIGNAL,L4)
-                    WRITE(*,101) '=> IFU cursor at X='//CIXC(1:L1)//', Y='// &
-                     CIYC(1:L3)//', signal='//CSIGNAL(1:L4)
+                    IF(IFIBCUR.GT.0)THEN                 !MEGARA fibre (row)
+                      WRITE(CDUMMY,*) IFIBCUR
+                      CALL RMBLANK(CDUMMY,CDUMMY,L2)
+                      WRITE(*,101) '=> IFU cursor at X='//CIXC(1:L1)// &
+                       ', Y='//CIYC(1:L3)//', fibre='//CDUMMY(1:L2)// &
+                       ', signal='//CSIGNAL(1:L4)
+                    ELSE
+                      WRITE(*,101) '=> IFU cursor at X='//CIXC(1:L1)// &
+                       ', Y='//CIYC(1:L3)//', signal='//CSIGNAL(1:L4)
+                    END IF
                   END IF
                 END IF
               END IF

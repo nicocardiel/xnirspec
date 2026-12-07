@@ -27,6 +27,7 @@ binsearch.f90 \
 boundary.f90 \
 button.inc \
 plotregion.inc \
+megara.inc \
 button.f90 \
 buttqbr.f90 \
 buttqcf.f90 \
@@ -110,6 +111,8 @@ lusolv.f90 \
 lusolvd.f90 \
 mapping.f90 \
 maxdimb9.f90 \
+megara_fibers.f90 \
+megara_plot.f90 \
 mideoff.f90 \
 mideoffset.f90 \
 operbox9.f90 \

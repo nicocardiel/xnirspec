@@ -6,7 +6,10 @@
 ! is now at (X+XSHIFT,Y+YSHIFT). Nothing is done if the buffer has no
 ! slices. A non-zero shift also marks the original cube as not rebuildable
 ! (NCUBE=0 in the COMMON block BLKRSSCUBE, see RSSCUBE_STATUS), since the
-! pixels no longer correspond to those of the cube.
+! pixels no longer correspond to those of the cube. A non-zero shift along
+! Y also marks the buffer as not containing a MEGARA LCB RSS image
+! (LMEGARA=.FALSE.; COMMON block BLKMEGARA, see MEGARA_FIBERS), since its
+! rows are no longer its fibres; a shift along X (wavelength) keeps it.
 !
 ! Parameters
 ! ----------
@@ -30,6 +33,7 @@
         REAL XSHIFT,YSHIFT
 !
         INCLUDE 'dimensions.inc'
+        INCLUDE 'megara.inc'
 !
         INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
         REAL SLICE0(NMAXBUFF)
@@ -43,6 +47,7 @@
         INTEGER Q
         REAL SNEW
 !------------------------------------------------------------------------------
+        IF(YSHIFT.NE.0.0) LMEGARA(NBUFF)=.FALSE.
         IF(NSLICEPIX(NBUFF).LE.0) RETURN
         IF((XSHIFT.NE.0.0).OR.(YSHIFT.NE.0.0)) NCUBE(:,NBUFF)=0
         IF(ISLICEAXIS(NBUFF).EQ.1)THEN

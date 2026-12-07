@@ -57,6 +57,11 @@
 ! the bottom of the RSS image (on the left with IROTATE=270 or -90), or at
 ! the top with IROTATE=+-180 (on the right with IROTATE=90 or -270).
 !
+! MEGARA LCB RSS images (2D FITS images with INSTRUME='MEGARA' in the
+! primary HDU and NAXIS2=623, read with IROTATE=0): the positions of the
+! fibres are read from the FIBERS extension (MEGARA_FIBERS), so that the
+! IFU reconstruction can be displayed (PLOTIFU).
+!
 ! Wavelength calibration of FITS files (CRPIX1, CRVAL1, CDELT1, with
 ! CTYPE1 and CUNIT1) is read with FITSWAVECAL, and it is only accepted when
 ! CTYPE1 is a linear wavelength axis and CDELT1 (or CD1_1) is not zero;
@@ -138,6 +143,7 @@
         LOGICAL LERROR
         LOGICAL LREDUCEME                  !.TRUE. if file has REDUCEME format
         LOGICAL LRSS                 !.TRUE. if a cube is converted into RSS
+        LOGICAL LMEGTRY             !look for the fibres of a MEGARA LCB RSS
         LOGICAL LRSSX           !.TRUE. if the RSS slices are along NAXIS1
         LOGICAL LEXT         !.TRUE. if the extension is given in FITSFILE
         INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)   !RSS slices of
@@ -784,6 +790,12 @@
           ELSE
             CALL SLICES_CLEAR(NEWBUFF)
           END IF
+! fibres of a MEGARA LCB RSS image (2D FITS image read without rotation)
+          LMEGTRY=.FALSE.
+          IF((.NOT.LREDUCEME).AND.(.NOT.LRSS))THEN
+            IF((NAXES.EQ.2).AND.(IROTATE.EQ.0)) LMEGTRY=.TRUE.
+          END IF
+          CALL MEGARA_FIBERS(BASENAME,NEWBUFF,LMEGTRY)
         END IF
         IF(NANYNULLS.GT.0)THEN
           WRITE(*,100) 'Total number of ANYNULL pixels: '

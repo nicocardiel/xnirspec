@@ -7,7 +7,9 @@
 ! done if the buffer has no slices. Otherwise, the original cube is marked
 ! as not rebuildable (NCUBE=0 in the COMMON block BLKRSSCUBE, see
 ! RSSCUBE_STATUS), and the boundaries are updated if IAXIS is the slice
-! axis.
+! axis. A flip along Y also marks the buffer as not containing a MEGARA
+! LCB RSS image (LMEGARA=.FALSE.; COMMON block BLKMEGARA, see
+! MEGARA_FIBERS), since its rows are no longer its fibres.
 !
 ! Parameters
 ! ----------
@@ -34,6 +36,7 @@
         INTEGER NBUFF,IAXIS,N1,N2
 !
         INCLUDE 'dimensions.inc'
+        INCLUDE 'megara.inc'
 !
         INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
         REAL SLICE0(NMAXBUFF)
@@ -49,6 +52,7 @@
         INTEGER Q
         REAL SNEW
 !------------------------------------------------------------------------------
+        IF(IAXIS.EQ.2) LMEGARA(NBUFF)=.FALSE.
         IF(NSLICEPIX(NBUFF).LE.0) RETURN
         NCUBE(:,NBUFF)=0
         IF(IAXIS.NE.ISLICEAXIS(NBUFF)) RETURN

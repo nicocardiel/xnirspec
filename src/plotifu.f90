@@ -27,9 +27,27 @@
 ! IFUJ1, IFUJ2), with LIFUSHOWN=.TRUE., so that the image can be redrawn
 ! with new cuts (REPLOTIFU). The viewport actually used by the image (after
 ! PGWNAD) is stored in the COMMON block BLKIFUVP (XVIFU1, XVIFU2, YVIFU1,
-! YVIFU2, in NDC), so that a click on it can be converted into IFU
-! coordinates (IFUCURSOR). The viewport, window,
+! YVIFU2, in NDC), together with its window (COMMON block BLKIFUWIN:
+! XWIFU1, XWIFU2, YWIFU1, YWIFU2), so that a click on it can be converted
+! into IFU coordinates (IFUCURSOR). The viewport, window,
 ! character height and colour index are restored on exit.
+!
+! For a MEGARA LCB RSS image (LMEGARA in the COMMON block BLKMEGARA, see
+! MEGARA_FIBERS), the image is replaced by one hexagon per fibre at its
+! position in the focal plane (MEGARA_PLOT, which sets the window); the
+! rest (axes, title, colour bar, COMMON blocks) is the same, except that
+! the major ticks of both axes are set explicitly (interval DTICK, the
+! smallest round number larger than 0.35 times the largest side of the
+! window, e.g. 5 arcsec for the LCB: labels -5, 0 and 5), and the units of
+! the fibre positions (CFIBUNIT in the COMMON block BLKMEGARAU, usually
+! arcsec) are written on both axes, with character height CHUNITS, in
+! the line of the numeric labels (same displacement as in PGBOX), centred
+! between the major tick nearest to the centre of the window and the next
+! one (between 0 and 5 for the LCB): vertically on the Y axis and
+! horizontally on the X axis.
+!
+! The numeric labels of the colour bar are drawn with character height
+! CHBAR, smaller than that of the axes of the image (0.8).
 !------------------------------------------------------------------------------
         SUBROUTINE PLOTIFU(NBUFF,J1,J2)
         IMPLICIT NONE
@@ -37,6 +55,7 @@
         INTEGER NBUFF,J1,J2
 !
         INCLUDE 'dimensions.inc'
+        INCLUDE 'megara.inc'
 !
 ! NDC limits of the IFU image viewport: on the left there are only the
 ! numeric labels of the Y axis (no axis titles)
@@ -48,12 +67,19 @@
 ! heights of 0.8, i.e. 0.024 in NDC), plus a small margin
         REAL YV1IFU
         PARAMETER (YV1IFU=YLEFTSPLIT+0.035)
+! character height of the units on the axes of a MEGARA image, and of the
+! numeric labels of the colour bar
+        REAL CHUNITS,CHBAR
+        PARAMETER (CHUNITS=0.7,CHBAR=0.65)
         REAL XGAPBAR,XWIDBAR   !gap and width (NDC) of the colour bar
         PARAMETER (XGAPBAR=0.008,XWIDBAR=0.015)
         INTEGER NRAMP                   !number of levels in the colour bar
         PARAMETER (NRAMP=256)
 !
         INTEGER K,L,NC1,NC2,OLD_CI
+        INTEGER NSUBTICK
+        REAL DTICK,XT,YT
+        REAL PGRND
         REAL TR(6),TRBAR(6)
         REAL RAMP(1,NRAMP)
         REAL XI1,XI2,YI1,YI2
@@ -73,14 +99,18 @@
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
         REAL XVIFU1,XVIFU2,YVIFU1,YVIFU2
         COMMON/BLKIFUVP/XVIFU1,XVIFU2,YVIFU1,YVIFU2
+        REAL XWIFU1,XWIFU2,YWIFU1,YWIFU2
+        COMMON/BLKIFUWIN/XWIFU1,XWIFU2,YWIFU1,YWIFU2
         INTEGER ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
         LOGICAL LCUTSHOWN
         COMMON/BLKCUT/LCUTSHOWN,ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
 !------------------------------------------------------------------------------
-        NC1=NCUBE(1,NBUFF)
-        NC2=NCUBE(2,NBUFF)
-        ALLOCATE(FIFU(NC1,NC2))
-        CALL IFUIMAGE(NBUFF,J1,J2,NC1,NC2,FIFU)
+        IF(.NOT.LMEGARA(NBUFF))THEN
+          NC1=NCUBE(1,NBUFF)
+          NC2=NCUBE(2,NBUFF)
+          ALLOCATE(FIFU(NC1,NC2))
+          CALL IFUIMAGE(NBUFF,J1,J2,NC1,NC2,FIFU)
+        END IF
 ! pixel (J,I) centred at world coordinates (J,I)
         TR(1)=0.
         TR(2)=1.
@@ -98,13 +128,35 @@
         CALL RPGERASW(0.00,0.40,YLEFTSPLIT,0.76,0)
         CALL PGSCH(0.8)
         CALL PGSVP(XV1IFU,XV2IFU,YV1IFU,YTOPPLOT)
-        CALL PGWNAD(0.5,REAL(NC1)+0.5,0.5,REAL(NC2)+0.5)
+        IF(LMEGARA(NBUFF))THEN
+          CALL MEGARA_PLOT(NBUFF,J1,J2)       !hexagons (it calls PGWNAD)
+        ELSE
+          CALL PGWNAD(0.5,REAL(NC1)+0.5,0.5,REAL(NC2)+0.5)
+          CALL PGIMAG(FIFU,NC1,NC2,1,NC1,1,NC2,FG,BG,TR)  !as in SUBLOOK
+        END IF
         CALL PGQVP(0,XVIFU1,XVIFU2,YVIFU1,YVIFU2)  !viewport of the IFU image
-        CALL PGIMAG(FIFU,NC1,NC2,1,NC1,1,NC2,FG,BG,TR)  !as in SUBLOOK
+        CALL PGQWIN(XWIFU1,XWIFU2,YWIFU1,YWIFU2)      !and its window
         CALL PGSCI(1)
 ! Y labels perpendicular to the axis ('V'), so that they do not overlap
 ! when the image is short (cubes much wider than tall)
-        CALL PGBOX('BCTSN',0.0,0,'BCTSNV',0.0,0)
+        IF(LMEGARA(NBUFF))THEN
+          DTICK=PGRND(0.35*MAX(ABS(XWIFU2-XWIFU1),ABS(YWIFU2-YWIFU1)), &
+           NSUBTICK)
+          CALL PGBOX('BCTSN',DTICK,NSUBTICK,'BCTSNV',DTICK,NSUBTICK)
+! units between two major ticks, in the line of the numeric labels: PGBOX
+! writes them at 1.2 (X axis) and 0.7 (Y axis, 'V') character heights of
+! 0.8 from the edge of the viewport
+          XT=DTICK*(REAL(NINT(0.5*(XWIFU1+XWIFU2)/DTICK))+0.5)
+          YT=DTICK*(REAL(NINT(0.5*(YWIFU1+YWIFU2)/DTICK))+0.5)
+          CALL PGSCH(CHUNITS)
+          CALL PGMTXT('B',1.2*0.8/CHUNITS,(XT-XWIFU1)/(XWIFU2-XWIFU1), &
+           0.5,TRIM(CFIBUNIT(NBUFF)))
+          CALL PGMTXT('L',0.7*0.8/CHUNITS,(YT-YWIFU1)/(YWIFU2-YWIFU1), &
+           0.5,TRIM(CFIBUNIT(NBUFF)))
+          CALL PGSCH(0.8)
+        ELSE
+          CALL PGBOX('BCTSN',0.0,0,'BCTSNV',0.0,0)
+        END IF
         WRITE(GLABEL,'(A1,I5,A1,I5,A1)') '[',MIN(J1,J2),',',MAX(J1,J2),']'
         CALL RMBLANK(GLABEL,GLABEL,L)
         CALL PGMTXT('T',1.0,0.5,0.5,'IFU X='//GLABEL(1:L))
@@ -125,6 +177,7 @@
         TRBAR(5)=0.0
         CALL PGSWIN(0.0,1.0,BG-0.5*TRBAR(6),FG+0.5*TRBAR(6))
         CALL PGIMAG(RAMP,1,NRAMP,1,1,1,NRAMP,FG,BG,TRBAR) !as for the image
+        CALL PGSCH(CHBAR)
         CALL PGBOX('BC',0.0,0,'BCMSTV',0.0,0)
 ! restore the previous settings
         CALL PGSCI(OLD_CI)
@@ -132,7 +185,7 @@
         CALL PGSVP(XV1,XV2,YV1,YV2)
         CALL PGSWIN(XW1,XW2,YW1,YW2)
         CALL PGEBUF
-        DEALLOCATE(FIFU)
+        IF(ALLOCATED(FIFU)) DEALLOCATE(FIFU)
 !
         LIFUSHOWN=.TRUE.
         LCUTSHOWN=.FALSE.                  !the IFU image replaces the 1D cut

@@ -13,6 +13,11 @@
 !     IROTATE=180,-180   : IMAGEN(NX1-J+1,NX2-I+1) = F(J,I)
 !     IROTATE=270,-90    : IMAGEN(I,NX1-J+1)     = F(J,I)
 ! and the null mask LNULL must follow the same transformation.
+!
+! MEGARA LCB RSS images (MEGARA_FIBERS, called by SLEEFITS): synthetic
+! files written by WRITE_MEGARA (primary image NXMEG x NY with INSTRUME,
+! and a FIBERS extension with the fibre keywords) are read with the
+! extension given in the name ("[0]"), so that no question is asked.
 !------------------------------------------------------------------------------
         PROGRAM TEST_FITSIO
         USE TEST_UTILS
@@ -25,6 +30,7 @@
         INCLUDE 'interface_imagen_.inc'
         INCLUDE 'interface_lnull.inc'
         INCLUDE 'dimensions.inc'
+        INCLUDE 'megara.inc'
 !
         INTEGER NX1,NX2
         PARAMETER (NX1=7,NX2=5)
@@ -39,6 +45,15 @@
         PARAMETER (FILE_1D='tmp_fitsio_1d.fits')
         PARAMETER (FILE_WCS='tmp_fitsio_wcs.fits')
         PARAMETER (FILE_RTW='tmp_fitsio_roundtrip_wave.fits')
+        CHARACTER*(*) FILE_MEG
+        PARAMETER (FILE_MEG='tmp_fitsio_megara.fits')
+        INTEGER NXMEG
+        PARAMETER (NXMEG=3)
+        REAL DMEG                         !distance between adjacent fibres
+        PARAMETER (DMEG=0.443)
+        REAL PSMEG                     !plate scale (arcsec/mm, PSCALE)
+        PARAMETER (PSMEG=2.0)
+        REAL XEXP,YEXP
 !
         INTEGER I,J,K,NBAD
         INTEGER IROT(7)
@@ -269,6 +284,72 @@
         CALL CHECK_STR('round trip with calibration: CUNIT1',CUNIT1(10), &
          'Angstrom')
 !------------------------------------------------------------------------------
+! MEGARA LCB RSS image with a FIBERS extension (buffer 11)
+        CALL WRITE_MEGARA('MEGARA',NFIBMEGARA,.TRUE.,.FALSE.,PSMEG)
+        CALL SLEEFITS(FILE_MEG//'[0]',.FALSE.,0,11,.FALSE.,0)
+        CALL CHECK_INT('MEGARA: NAXIS2',NAXIS(2,11),NFIBMEGARA)
+        CALL CHECK_TRUE('MEGARA: LMEGARA',LMEGARA(11))
+        CALL MEGARA_POS(300,XEXP,YEXP)
+        CALL CHECK_REAL('MEGARA: X of fibre 300 (arcsec)',XFIB(300,11), &
+         PSMEG*XEXP,1.E-5,1.E-6)
+        CALL CHECK_REAL('MEGARA: Y of fibre 300 (arcsec)',YFIB(300,11), &
+         PSMEG*YEXP,1.E-5,1.E-6)
+        CALL CHECK_STR('MEGARA: units',CFIBUNIT(11),'arcsec')
+        CALL CHECK_INT('MEGARA: valid fibre',IFIBFLAG(1,11),1)
+        CALL CHECK_INT('MEGARA: inactive fibre (FIB005_A=F)', &
+         IFIBFLAG(5,11),2)
+        CALL CHECK_INT('MEGARA: invalid fibre (FIB623_V=F)', &
+         IFIBFLAG(NFIBMEGARA,11),2)
+        CALL CHECK_INT('MEGARA: sky fibre (bundle 93)',IFIBFLAG(610,11),0)
+        CALL CHECK_INT('MEGARA: number of sky fibres', &
+         COUNT(IFIBFLAG(:,11).EQ.0),7)
+        CALL CHECK_REAL('MEGARA: HEXSIZE (sky fibres excluded, arcsec)', &
+         HEXSIZE(11),PSMEG*DMEG,1.E-4,0.0)
+! FUNIT='mm' without PSCALE: positions kept in mm
+        CALL WRITE_MEGARA('MEGARA',NFIBMEGARA,.TRUE.,.FALSE.,0.0)
+        CALL SLEEFITS(FILE_MEG//'[0]',.FALSE.,0,11,.FALSE.,0)
+        CALL CHECK_TRUE('MEGARA without PSCALE: LMEGARA',LMEGARA(11))
+        CALL CHECK_STR('MEGARA without PSCALE: units',CFIBUNIT(11),'mm')
+        CALL CHECK_REAL('MEGARA without PSCALE: X of fibre 300', &
+         XFIB(300,11),XEXP,1.E-5,1.E-6)
+        CALL CHECK_REAL('MEGARA without PSCALE: HEXSIZE',HEXSIZE(11), &
+         DMEG,1.E-4,0.0)
+! without FUNIT: positions in arcsec (PSCALE is not used)
+        CALL WRITE_MEGARA('MEGARA',NFIBMEGARA,.TRUE.,.FALSE.,-1.0)
+        CALL SLEEFITS(FILE_MEG//'[0]',.FALSE.,0,11,.FALSE.,0)
+        CALL CHECK_STR('MEGARA without FUNIT: units',CFIBUNIT(11),'arcsec')
+        CALL CHECK_REAL('MEGARA without FUNIT: X of fibre 300', &
+         XFIB(300,11),XEXP,1.E-5,1.E-6)
+        CALL WRITE_MEGARA('MEGARA',NFIBMEGARA,.TRUE.,.FALSE.,PSMEG)
+        CALL SLEEFITS(FILE_MEG//'[0]',.FALSE.,0,11,.FALSE.,0)
+! the same file read with IROTATE=90: rows are no longer fibres
+        CALL SLEEFITS(FILE_MEG//'[0]',.FALSE.,90,11,.FALSE.,0)
+        CALL CHECK_TRUE('MEGARA: not with IROTATE=90',.NOT.LMEGARA(11))
+! another instrument
+        CALL WRITE_MEGARA('OTHER',NFIBMEGARA,.TRUE.,.FALSE.,PSMEG)
+        CALL SLEEFITS(FILE_MEG//'[0]',.FALSE.,0,11,.FALSE.,0)
+        CALL CHECK_TRUE('MEGARA: not for INSTRUME=OTHER',.NOT.LMEGARA(11))
+! NAXIS2 different from 623 (e.g. MOS mode)
+        CALL WRITE_MEGARA('MEGARA',644,.TRUE.,.FALSE.,PSMEG)
+        CALL SLEEFITS(FILE_MEG//'[0]',.FALSE.,0,11,.FALSE.,0)
+        CALL CHECK_TRUE('MEGARA: not with NAXIS2=644',.NOT.LMEGARA(11))
+! no FIBERS extension
+        CALL WRITE_MEGARA('MEGARA',NFIBMEGARA,.FALSE.,.FALSE.,PSMEG)
+        CALL SLEEFITS(FILE_MEG,.FALSE.,0,11,.FALSE.,0)
+        CALL CHECK_TRUE('MEGARA: not without FIBERS',.NOT.LMEGARA(11))
+! incomplete FIBERS extension (FIB300_Y missing)
+        CALL WRITE_MEGARA('MEGARA',NFIBMEGARA,.TRUE.,.TRUE.,PSMEG)
+        CALL SLEEFITS(FILE_MEG//'[0]',.FALSE.,0,11,.FALSE.,0)
+        CALL CHECK_TRUE('MEGARA: not with incomplete FIBERS', &
+         .NOT.LMEGARA(11))
+! a valid MEGARA image followed by another image in the same buffer
+        CALL WRITE_MEGARA('MEGARA',NFIBMEGARA,.TRUE.,.FALSE.,PSMEG)
+        CALL SLEEFITS(FILE_MEG//'[0]',.FALSE.,0,11,.FALSE.,0)
+        CALL CHECK_TRUE('MEGARA: LMEGARA again',LMEGARA(11))
+        CALL SLEEFITS(FILE_RT,.FALSE.,0,11,.FALSE.,0)
+        CALL CHECK_TRUE('MEGARA: cleared by a new image',.NOT.LMEGARA(11))
+!------------------------------------------------------------------------------
+        CALL DELETE_FILE(FILE_MEG)
         CALL DELETE_FILE(FILE_RT)
         CALL DELETE_FILE(FILE_NULL)
         CALL DELETE_FILE(FILE_I16)
@@ -374,5 +455,97 @@
         CALL CHECK_INT('CFITSIO status writing '//TRIM(CTYPE)//' '// &
          TRIM(CKEYDELT)//' file',ISTATUS,0)
         END SUBROUTINE WRITE_WCS
+!------------------------------------------------------------------------------
+! SUBROUTINE MEGARA_POS(K,X,Y)
+!
+! Position of fibre K in the synthetic MEGARA files (WRITE_MEGARA): a
+! hexagonal grid of columns of 20 fibres, with adjacent fibres at the
+! distance DMEG (odd columns shifted by DMEG/2 along Y), except the sky
+! fibres 610 to 616 (bundle 93), placed at X=80+0.1*(K-610), Y=0 (closer
+! than DMEG, so that HEXSIZE checks that they are excluded).
+!------------------------------------------------------------------------------
+        SUBROUTINE MEGARA_POS(K,X,Y)
+        INTEGER, INTENT(IN) :: K
+        REAL, INTENT(OUT) :: X,Y
+!
+        INTEGER ICOL,IROW
+!
+        IF((K.GE.610).AND.(K.LE.616))THEN
+          X=80.0+0.1*REAL(K-610)
+          Y=0.0
+        ELSE
+          ICOL=(K-1)/20
+          IROW=MOD(K-1,20)
+          X=REAL(ICOL)*DMEG*SQRT(3.0)/2.0
+          Y=(REAL(IROW)+0.5*REAL(MOD(ICOL,2)))*DMEG
+        END IF
+        END SUBROUTINE MEGARA_POS
+!------------------------------------------------------------------------------
+! SUBROUTINE WRITE_MEGARA(CINSTR,NY,LFIBERS,LMISSING,PSCL)
+!
+! Write FILE_MEG: primary image NXMEG x NY (BITPIX=-32, value of row I =
+! I) with INSTRUME=CINSTR and, if LFIBERS, an image extension FIBERS
+! (NAXIS=0) with NFIBERS=623 and, for each fibre nnn, FIBnnn_X, FIBnnn_Y
+! (MEGARA_POS), FIBnnn_B (93 for the sky fibres, 0 otherwise) and FIBnnn_A
+! (F for fibre 5), FIB623_V=F, and BUN000_T='UNASSIGNED', BUN093_T='SKY'.
+! If LMISSING, the keyword FIB300_Y is not written. Units: FUNIT='mm' and
+! PSCALE=PSCL if PSCL > 0; only FUNIT='mm' if PSCL=0; neither if PSCL < 0.
+!------------------------------------------------------------------------------
+        SUBROUTINE WRITE_MEGARA(CINSTR,NY,LFIBERS,LMISSING,PSCL)
+        CHARACTER*(*), INTENT(IN) :: CINSTR
+        INTEGER, INTENT(IN) :: NY
+        LOGICAL, INTENT(IN) :: LFIBERS,LMISSING
+        REAL, INTENT(IN) :: PSCL
+!
+        INTEGER KK,IB
+        INTEGER NAX(2)
+        REAL X,Y
+        REAL, ALLOCATABLE :: FM(:)
+        CHARACTER*6 CFIB
+!
+        CALL DELETE_FILE(FILE_MEG)
+        ALLOCATE(FM(NXMEG*NY))
+        DO KK=1,NXMEG*NY
+          FM(KK)=REAL((KK-1)/NXMEG+1)
+        END DO
+        ISTATUS=0
+        NAX=(/NXMEG,NY/)
+        CALL FTINIT(IUNIT,'!'//FILE_MEG,1,ISTATUS)
+        CALL FTPHPR(IUNIT,.TRUE.,-32,2,NAX,0,1,.TRUE.,ISTATUS)
+        CALL FTPKYS(IUNIT,'INSTRUME',CINSTR,'instrument',ISTATUS)
+        CALL FTPPRE(IUNIT,1,1,NXMEG*NY,FM,ISTATUS)
+        DEALLOCATE(FM)
+        IF(LFIBERS)THEN
+          CALL FTCRIM(IUNIT,-32,0,NAX,ISTATUS)
+          CALL FTPKYS(IUNIT,'EXTNAME','FIBERS','fibre configuration',ISTATUS)
+          CALL FTPKYJ(IUNIT,'NFIBERS',NFIBMEGARA,'number of fibres',ISTATUS)
+          IF(PSCL.GE.0.0)THEN
+            CALL FTPKYS(IUNIT,'FUNIT','mm','units of X/Y',ISTATUS)
+          END IF
+          IF(PSCL.GT.0.0)THEN
+            CALL FTPKYE(IUNIT,'PSCALE',PSCL,7,'arcsec/mm',ISTATUS)
+          END IF
+          CALL FTPKYS(IUNIT,'BUN000_T','UNASSIGNED','bundle type',ISTATUS)
+          CALL FTPKYS(IUNIT,'BUN093_T','SKY','bundle type',ISTATUS)
+          DO KK=1,NFIBMEGARA
+            WRITE(CFIB,'(A3,I3.3)') 'FIB',KK
+            CALL MEGARA_POS(KK,X,Y)
+            IB=0
+            IF((KK.GE.610).AND.(KK.LE.616)) IB=93
+            CALL FTPKYE(IUNIT,CFIB//'_X',X,8,'X position (mm)',ISTATUS)
+            IF(.NOT.(LMISSING.AND.(KK.EQ.300)))THEN
+              CALL FTPKYE(IUNIT,CFIB//'_Y',Y,8,'Y position (mm)',ISTATUS)
+            END IF
+            CALL FTPKYJ(IUNIT,CFIB//'_B',IB,'bundle',ISTATUS)
+            CALL FTPKYL(IUNIT,CFIB//'_A',(KK.NE.5),'active',ISTATUS)
+            IF(KK.EQ.NFIBMEGARA)THEN
+              CALL FTPKYL(IUNIT,CFIB//'_V',.FALSE.,'valid',ISTATUS)
+            END IF
+          END DO
+        END IF
+        CALL FTCLOS(IUNIT,ISTATUS)
+        CALL CHECK_INT('CFITSIO status writing MEGARA file ('// &
+         TRIM(CINSTR)//')',ISTATUS,0)
+        END SUBROUTINE WRITE_MEGARA
 !
         END PROGRAM TEST_FITSIO

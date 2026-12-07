@@ -5,8 +5,9 @@
 ! SLICE0, in the COMMON block BLKSLICES) to buffer NTO, together with the
 ! geometry of the original cube of an RSS image (COMMON block BLKRSSCUBE,
 ! see RSSCUBE_STATUS) and the numbering of the slices (COMMON block
-! BLKSLICENUM). To be used when a new image is stored in buffer NTO with
-! the same pixel geometry as the image in buffer NFROM.
+! BLKSLICENUM), and the fibres of a MEGARA LCB RSS image (COMMON blocks
+! BLKMEGARA and BLKMEGARAU, see MEGARA_FIBERS). To be used when a new image is stored in
+! buffer NTO with the same pixel geometry as the image in buffer NFROM.
 !
 ! Parameters
 ! ----------
@@ -31,6 +32,7 @@
         INTEGER NFROM,NTO
 !
         INCLUDE 'dimensions.inc'
+        INCLUDE 'megara.inc'
 !
         INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
         REAL SLICE0(NMAXBUFF)
@@ -52,4 +54,10 @@
         NSLICES(NTO)=NSLICES(NFROM)
         ISLICE1(NTO)=ISLICE1(NFROM)
         ISLICEDIR(NTO)=ISLICEDIR(NFROM)
+        LMEGARA(NTO)=LMEGARA(NFROM)
+        XFIB(:,NTO)=XFIB(:,NFROM)
+        YFIB(:,NTO)=YFIB(:,NFROM)
+        IFIBFLAG(:,NTO)=IFIBFLAG(:,NFROM)
+        HEXSIZE(NTO)=HEXSIZE(NFROM)
+        CFIBUNIT(NTO)=CFIBUNIT(NFROM)
         END
