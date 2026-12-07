@@ -6,7 +6,9 @@
 ! geometry of the original cube of an RSS image (COMMON block BLKRSSCUBE,
 ! see RSSCUBE_STATUS) and the numbering of the slices (COMMON block
 ! BLKSLICENUM), and the fibres of a MEGARA LCB RSS image (COMMON blocks
-! BLKMEGARA and BLKMEGARAU, see MEGARA_FIBERS). To be used when a new image is stored in
+! BLKMEGARA and BLKMEGARAU, see MEGARA_FIBERS), and the slice IDs of a
+! FRIDA RSS image (COMMON block BLKSLCID, see FRIDA_RSS). To be used when
+! a new image is stored in
 ! buffer NTO with the same pixel geometry as the image in buffer NFROM.
 !
 ! Parameters
@@ -33,6 +35,7 @@
 !
         INCLUDE 'dimensions.inc'
         INCLUDE 'megara.inc'
+        INCLUDE 'frida.inc'
 !
         INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
         REAL SLICE0(NMAXBUFF)
@@ -55,6 +58,8 @@
         ISLICE1(NTO)=ISLICE1(NFROM)
         ISLICEDIR(NTO)=ISLICEDIR(NFROM)
         LMEGARA(NTO)=LMEGARA(NFROM)
+        LSLCID(NTO)=LSLCID(NFROM)
+        ISLCID(:,NTO)=ISLCID(:,NFROM)
         XFIB(:,NTO)=XFIB(:,NFROM)
         YFIB(:,NTO)=YFIB(:,NFROM)
         IFIBFLAG(:,NTO)=IFIBFLAG(:,NFROM)

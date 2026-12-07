@@ -29,7 +29,11 @@
 ! cube along NAXIS1 and NAXIS2 (integer divisions):
 !
 ! - option -2 (slices parallel to NAXIS2): CUBE(J,I,K) = RSS(K,IY) * F,
-!   with IY=((J-1)/N)*NC2+I;
+!   with IY=(NN-1)*NC2+I, where NN=RSS_SLICE(NBUFF,(J-1)/N+1) is the RSS
+!   slice that holds the IFU slice (J-1)/N+1: the same slice for RSS
+!   images built from a cube (IY=((J-1)/N)*NC2+I), or the one given by the
+!   slice IDs of a FRIDA RSS image read as a 2D image (see FRIDA_RSS), so
+!   that the cube has its slices in IFU order;
 ! - option -3 (slices parallel to NAXIS1): CUBE(J,I,K) = RSS(K,IY) * F,
 !   with IY=((I-1)/N)*NC1+J;
 !
@@ -63,6 +67,7 @@
         PARAMETER (NDECIMALS=8) !E format with 9 significant digits (REAL*4)
 !
         INTEGER RSSCUBE_STATUS
+        INTEGER RSS_SLICE
 !
         INTEGER I,J,K,IY,KX,JB,IB
         INTEGER NC1,NC2,NC3,NOVER,NXRSS,NYRSS,IROT
@@ -71,6 +76,7 @@
         REAL FACTOR
         REAL CRPIX3,CDELT3
         REAL, ALLOCATABLE :: ROW(:)
+        INTEGER, ALLOCATABLE :: NNJ(:)      !RSS slice of each NAXIS1 pixel
         CHARACTER*20 CTYPE3
 ! global variables (COMMONs)
         INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
@@ -133,11 +139,16 @@
         END IF
 ! data, written row by row (NAXIS1 values for each I and K)
         ALLOCATE(ROW(NC1))
+! option -2: RSS slice that holds the cube pixels J along NAXIS1
+        ALLOCATE(NNJ(NC1))
+        DO J=1,NC1
+          NNJ(J)=RSS_SLICE(NBUFF,(J-1)/NOVER+1)
+        END DO
         DO K=1,NC3
           DO I=1,NC2
             DO J=1,NC1
               IF(IOPTCUBE(NBUFF).EQ.-2)THEN
-                IY=((J-1)/NOVER)*NC2+I
+                IY=(NNJ(J)-1)*NC2+I
               ELSE
                 IY=((I-1)/NOVER)*NC1+J
               END IF
@@ -163,7 +174,7 @@
             CALL FTPPRE(IUNIT,1,FIRSTPIX,NC1,ROW,ISTATUS)
           END DO
         END DO
-        DEALLOCATE(ROW)
+        DEALLOCATE(ROW,NNJ)
         CALL FTCLOS(IUNIT,ISTATUS)
         IF(ISTATUS.GT.0)THEN
           CALL PRINTERROR(ISTATUS)

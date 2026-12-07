@@ -21,6 +21,10 @@
 !               with the defaults option -2 and oversampling_slice_width=2
 !   -3, <empty> -> idem, slices along NAXIS1: the default
 !               oversampling_slice_width is 1 (2 does not divide NAXIS2=3)
+!   <empty>  -> SLEEFITS, FRIDA RSS 2D image with slice IDs (SLCIDnn) and
+!               without NSLWIDTH: NSLWIDTH=2 (default)
+!   -2, 2    -> SLEEFITS, the cube saved from that image with SESCRCUBE
+!               (slices in IFU order) read as an RSS image
 !   (none)   -> SLEEFITS, single HDU with EXTEND=T: no question is asked
 !   -1, 2, 0, 1 -> SLEEFITS, file with extensions (numbered from 0): list
 !               the HDUs, table HDU 2 rejected, empty primary HDU 0
@@ -69,6 +73,16 @@
         PARAMETER (FILE_OUTW='tmp_fitsio_withhdr_wcs.fits')
         CHARACTER*(*) FILE_RSSCUBE,FILE_CUBEF
         PARAMETER (FILE_CUBEF='tmp_fitsio_cube_frida.fits')
+        CHARACTER*(*) FILE_FRI2D,FILE_FRICUBE
+        PARAMETER (FILE_FRI2D='tmp_fitsio_frida_rss.fits')
+        PARAMETER (FILE_FRICUBE='tmp_fitsio_frida_rsscube.fits')
+        INTEGER NSF                               !slices of a FRIDA RSS image
+        PARAMETER (NSF=30)
+        INTEGER IDF(NSF)                                 !slice IDs (SLCIDnn)
+        INTEGER NN,NDIMF,NAXESF(3)
+        REAL RSSF(NX3,NSF*NX2),CUBEF(2*NSF,NX2,NX3),CREADF(2*NSF,NX2,NX3)
+        LOGICAL ANYNULF
+        CHARACTER*7 CKEY
         PARAMETER (FILE_RSSCUBE='tmp_fitsio_rsscube.fits')
         INTEGER RSSCUBE_STATUS
         REAL CUBEEXP(NX1,NX2,NX3)
@@ -104,6 +118,9 @@
         COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0
         INTEGER NSLICES(NMAXBUFF),ISLICE1(NMAXBUFF),ISLICEDIR(NMAXBUFF)
         COMMON/BLKSLICENUM/NSLICES,ISLICE1,ISLICEDIR
+        INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
+        INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF)
+        COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
 !------------------------------------------------------------------------------
         CALL Initialize_Dynamic_Array_IMAGEN
         CALL Initialize_Dynamic_Array_IMAGEN_
@@ -329,6 +346,76 @@
         CALL CHECK_INT('FRIDA RSS (option -3) NAXIS2',NAXIS(2,1),NX1*NX2)
         CALL CHECK_INT('FRIDA RSS (option -3): pixels per slice', &
          NSLICEPIX(1),NX1)
+! FRIDA RSS image stored as a 2D image (NX3 x NSF*NX2) with the slice IDs
+! of FRIDA (1,30,2,29,...,15,16) and without NSLWIDTH: the nn-th slice
+! (rows (NN-1)*NX2+I) is the IFU slice IDF(NN), with value
+! 1000*K+100*I+IDF(NN) in column K
+        DO NN=1,NSF
+          IF(MOD(NN,2).EQ.1)THEN
+            IDF(NN)=(NN+1)/2
+          ELSE
+            IDF(NN)=NSF+1-NN/2
+          END IF
+          DO I=1,NX2
+            DO K=1,NX3
+              RSSF(K,(NN-1)*NX2+I)=1000.0*REAL(K)+100.0*REAL(I)+REAL(IDF(NN))
+            END DO
+          END DO
+        END DO
+        ISTATUS=0
+        NAXES(1:2)=(/NX3,NSF*NX2/)
+        CALL FTINIT(IUNIT,'!'//FILE_FRI2D,1,ISTATUS)
+        CALL FTPHPR(IUNIT,.TRUE.,-32,2,NAXES,0,1,.FALSE.,ISTATUS)
+        CALL FTPKYS(IUNIT,'INSTRUME','FRIDA','instrument',ISTATUS)
+        DO NN=1,NSF
+          WRITE(CKEY,'(A5,I2.2)') 'SLCID',NN
+          CALL FTPKYJ(IUNIT,CKEY,IDF(NN),'slice ID',ISTATUS)
+        END DO
+        CALL FTPPRE(IUNIT,1,1,NX3*NSF*NX2,RSSF,ISTATUS)
+        CALL FTCLOS(IUNIT,ISTATUS)
+        CALL CHECK_INT('CFITSIO status writing FRIDA RSS image',ISTATUS,0)
+        CALL SLEEFITS(FILE_FRI2D,.FALSE.,0,1,.FALSE.,0)    !answer: <empty>
+        CALL CHECK_INT('FRIDA RSS 2D: NSLWIDTH asked (default 2)', &
+         NOVERCUBE(1),2)
+        CALL CHECK_INT('FRIDA RSS 2D: pixels per slice',NSLICEPIX(1),NX2)
+        CALL CHECK_INT('FRIDA RSS 2D: cube can be rebuilt', &
+         RSSCUBE_STATUS(1),2)
+! cube with the slices in IFU order: the 2 pixels across IFU slice S get
+! half of the RSS value
+        DO K=1,NX3
+          DO I=1,NX2
+            DO J=1,2*NSF
+              CUBEF(J,I,K)=0.5*(1000.0*REAL(K)+100.0*REAL(I)+REAL((J-1)/2+1))
+            END DO
+          END DO
+        END DO
+        CALL DELETE_FILE(FILE_FRICUBE)
+        CALL SESCRCUBE(FILE_FRICUBE,1,.FALSE.,LOK)
+        CALL CHECK_TRUE('FRIDA RSS 2D: cube saved',LOK)
+        ISTATUS=0
+        CALL FTOPEN(IUNIT,FILE_FRICUBE,0,IBLOCK,ISTATUS)
+        CALL FTGIDM(IUNIT,NDIMF,ISTATUS)
+        CALL FTGISZ(IUNIT,3,NAXESF,ISTATUS)
+        CALL FTGPVE(IUNIT,1,1,2*NSF*NX2*NX3,0.0,CREADF,ANYNULF,ISTATUS)
+        CALL FTCLOS(IUNIT,ISTATUS)
+        CALL CHECK_INT('FRIDA RSS 2D: CFITSIO status reading cube',ISTATUS,0)
+        CALL CHECK_TRUE('FRIDA RSS 2D: cube dimensions', &
+         (NDIMF.EQ.3).AND.ALL(NAXESF.EQ.(/2*NSF,NX2,NX3/)))
+        CALL CHECK_TRUE('FRIDA RSS 2D: cube in IFU order', &
+         ALL(CREADF.EQ.CUBEF))
+! the saved cube read as RSS (option -2, oversampling 2): slices in IFU
+! order, rows (S-1)*NX2+I with value 1000*K+100*I+S
+        CALL SLEEFITS(FILE_FRICUBE,.FALSE.,0,2,.FALSE.,0)   !answers: -2, 2
+        LOK=.TRUE.
+        DO NN=1,NSF
+          DO I=1,NX2
+            DO K=1,NX3
+              LOK=LOK.AND.(IMAGEN(K,(NN-1)*NX2+I,2).EQ. &
+               1000.0*REAL(K)+100.0*REAL(I)+REAL(NN))
+            END DO
+          END DO
+        END DO
+        CALL CHECK_TRUE('FRIDA RSS 2D: saved cube read as RSS',LOK)
 !------------------------------------------------------------------------------
 ! single HDU with EXTEND=T: the extension number is not asked
         ISTATUS=0
@@ -486,6 +573,8 @@
         CALL DELETE_FILE(FILE_CMP)
         CALL DELETE_FILE(FILE_CUBEW)
         CALL DELETE_FILE(FILE_CUBEF)
+        CALL DELETE_FILE(FILE_FRI2D)
+        CALL DELETE_FILE(FILE_FRICUBE)
         CALL DELETE_FILE(FILE_HDR)
         CALL DELETE_FILE(FILE_OUT)
         CALL DELETE_FILE(FILE_HDRW)

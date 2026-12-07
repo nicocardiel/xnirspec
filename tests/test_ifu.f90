@@ -1,6 +1,7 @@
 !------------------------------------------------------------------------------
 ! Unit tests for the IFU reconstruction of RSS images: IFU_AVAILABLE,
-! IFUIMAGE, PLOTIFU (with the PGPLOT /NULL device), IFU_HIDE (through
+! IFUIMAGE (also for RSS images with slice IDs, COMMON BLKSLCID, and
+! RSS_SLICE), PLOTIFU (with the PGPLOT /NULL device), IFU_HIDE (through
 ! SUBPLOT), the shift of the columns of the IFU image (SHIFTIFU and
 ! IFU_CANSHIFT, buttons 57 and 58), the conversion of a cursor
 ! position into IFU coordinates (IFUCURSOR), and the 1D cuts drawn by
@@ -20,6 +21,9 @@
 !   #3: #1 with IROTATE=180 (both axes reversed)
 !   #4: #1 with IROTATE=90 (IFU not available)
 !   #5: no RSS image
+!   #12: as #1, with the slices stacked in the order of their slice IDs
+!       (FRIDA RSS image read as a 2D image): RSS slice NN holds the IFU
+!       slice IDS12(NN), RSS(K,(NN-1)*NC2+I) = CUBE(IDS12(NN),I,K)
 !   #6: MEGARA LCB RSS image, NC3 x 623, value 10*K + I (column K, row or
 !       fibre I); fibres on a hexagonal grid (MEGARA_POS, distance 1
 !       between adjacent fibres), sky fibres 610-616 placed on fibre 620,
@@ -37,6 +41,7 @@
         INCLUDE 'dimensions.inc'
         INCLUDE 'largest.inc'
         INCLUDE 'megara.inc'
+        INCLUDE 'frida.inc'
 !
         INTEGER NC1,NC2,NC3
         PARAMETER (NC1=4,NC2=3,NC3=5)
@@ -44,6 +49,9 @@
         PARAMETER (NYRSS=NC1*NC2)
 !
         LOGICAL IFU_AVAILABLE,IFU_CANSHIFT
+        INTEGER RSS_SLICE
+        INTEGER IDS12(NC1)
+        DATA IDS12/3,1,4,2/
         INTEGER JA,JB
         LOGICAL LIN,LDONE
         REAL XIFU,YIFU,SIGIFU,XN,YN,XCUR,YCUR
@@ -187,6 +195,41 @@
         END DO
         CALL CHECK_TRUE('IFUIMAGE IROTATE=180, columns 4-5', &
          ALL(ABS(FIFU-FEXP).LE.1.E-4))
+!------------------------------------------------------------------------------
+! #12: RSS image with slice IDs (the other IDs are not used by the image)
+        DO K=1,NC3
+          DO I=1,NC2
+            DO J=1,NC1
+              IMAGEN(K,(J-1)*NC2+I,12)=CUBE(IDS12(J),I,K)
+            END DO
+          END DO
+        END DO
+        CALL SET_RSS(12,NC3,NYRSS,NC2,(/NC1,NC2,NC3/),1,-2,0)
+        LSLCID(12)=.TRUE.
+        DO K=1,NSLCIDFRIDA
+          ISLCID(K,12)=K
+        END DO
+        ISLCID(1:NC1,12)=IDS12
+        CALL CHECK_INT('RSS_SLICE #12: IFU slice 1',RSS_SLICE(12,1),2)
+        CALL CHECK_INT('RSS_SLICE #12: IFU slice 3',RSS_SLICE(12,3),1)
+        CALL CHECK_INT('RSS_SLICE #1: no slice IDs',RSS_SLICE(1,3),3)
+        CALL CHECK_TRUE('IFU_AVAILABLE #12 (slice IDs)',IFU_AVAILABLE(12))
+! the IFU image is in IFU order, as for #1
+        CALL IFUIMAGE(12,2,4,NC1,NC2,FIFU)
+        DO I=1,NC2
+          DO J=1,NC1
+            FEXP(J,I)=SUM(CUBE(J,I,2:4))/3.0
+          END DO
+        END DO
+        CALL CHECK_TRUE('IFUIMAGE with slice IDs, columns 2-4', &
+         ALL(ABS(FIFU-FEXP).LE.1.E-4))
+! propagation of the slice IDs
+        CALL SLICES_COPY(12,7)
+        CALL CHECK_TRUE('slice IDs: SLICES_COPY',LSLCID(7).AND. &
+         ALL(ISLCID(:,7).EQ.ISLCID(:,12)))
+        CALL SLICES_CLEAR(7)
+        CALL CHECK_TRUE('slice IDs: SLICES_CLEAR',.NOT.LSLCID(7))
+        CALL CHECK_TRUE('slice IDs: buffer #12 unchanged',LSLCID(12))
 !------------------------------------------------------------------------------
 ! SHIFTIFU: shift by the width of the range, stopping at the edges of an
 ! image with 10 columns

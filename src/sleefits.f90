@@ -59,6 +59,15 @@
 ! the bottom of the RSS image (on the left with IROTATE=270 or -90), or at
 ! the top with IROTATE=+-180 (on the right with IROTATE=90 or -270).
 !
+! FRIDA RSS images stored as 2D images (INSTRUME='FRIDA' and the keywords
+! SLCID01 to SLCID30 in the HDU being read, read with IROTATE=0; see
+! FRIDA_RSS): the image is handled as an RSS image built from a cube with
+! option -2 and oversampling_slice_width NSLWIDTH (asked if the keyword is
+! missing), with 30 slices of NAXIS2/30 rows, except that the slices are
+! not in IFU order: the nn-th slice (from the bottom) is the slice with ID
+! SLCIDnn (COMMON BLKSLCID), which is the number written next to it, and
+! its position in the IFU image and in the cube saved by SESCRCUBE.
+!
 ! MEGARA LCB RSS images (2D FITS images with INSTRUME='MEGARA' in the
 ! primary HDU and NAXIS2=623, read with IROTATE=0): the positions of the
 ! fibres are read from the FIBERS extension (MEGARA_FIBERS), so that the
@@ -95,6 +104,7 @@
 ! parametros
         INCLUDE 'dimensions.inc'
         INCLUDE 'largest.inc'
+        INCLUDE 'frida.inc'
 ! funciones auxiliares
         INTEGER READILIM
         INTEGER TRUELEN
@@ -135,6 +145,8 @@
         CHARACTER*20 CINSTRUME                    !INSTRUME of the HDU (cubes)
         CHARACTER*2 CDEFOPT       !default answer to the cube questions
         LOGICAL LFRIDA                                !INSTRUME='FRIDA' (cubes)
+        LOGICAL LFRIDARSS          !FRIDA RSS 2D image with slice IDs (SLCIDnn)
+        INTEGER IDSLICE(NSLCIDFRIDA)          !slice IDs of a FRIDA RSS image
         CHARACTER*50 COMMENT
         CHARACTER*80 CLINEA
         REAL PHOTFLAM(NMAXBUFF),PHOTZPT(NMAXBUFF),EXPTIME(NMAXBUFF)
@@ -184,6 +196,7 @@
         LANYNULL=.FALSE.
         NANYNULLS=0
         LREDUCEME=.FALSE.
+        LFRIDARSS=.FALSE.
         LRSS=.FALSE.
         LRSSX=.FALSE.
 !------------------------------------------------------------------------------
@@ -702,6 +715,12 @@
           CALL Deallocate_Array_LNULL_
           STOP
         END IF
+! FRIDA RSS image stored as a 2D image (slice IDs in SLCIDnn), read
+! without rotation into a buffer: the number of pixels across each slice
+! is returned in NOVER
+        CALL FRIDA_RSS(IUNIT,NAXIS_(2),(NAXES.EQ.2).AND.(.NOT.LRSS).AND. &
+         (IROTATE.EQ.0).AND.(.NOT.LBOX9).AND. &
+         (NEWBUFF.GE.1).AND.(NEWBUFF.LE.NMAXBUFF),LFRIDARSS,NOVER,IDSLICE)
 ! cerramos el fichero
         CALL FTCLOS(IUNIT,ISTATUS)
 ! liberamos el numero de unidad del fichero utilizado
@@ -813,12 +832,32 @@
               ISLICE1(NEWBUFF)=1
               ISLICEDIR(NEWBUFF)=1
             END IF
+          ELSEIF(LFRIDARSS)THEN
+! FRIDA RSS image read as a 2D image (IROTATE=0): the same information as
+! an RSS image built from a cube with option -2 and oversampling_slice_width
+! NOVER (NSLWIDTH), with the slices stacked along Y in the order given by
+! their slice IDs (BLKSLCID) instead of in IFU order
+            CALL SLICES_CLEAR(NEWBUFF)
+            NSLICEPIX(NEWBUFF)=NAXIS_(2)/NSLCIDFRIDA
+            ISLICEAXIS(NEWBUFF)=2
+            SLICE0(NEWBUFF)=0.5
+            NCUBE(1,NEWBUFF)=NSLCIDFRIDA*NOVER
+            NCUBE(2,NEWBUFF)=NSLICEPIX(NEWBUFF)
+            NCUBE(3,NEWBUFF)=NAXIS_(1)
+            NOVERCUBE(NEWBUFF)=NOVER
+            IOPTCUBE(NEWBUFF)=-2
+            IROTCUBE(NEWBUFF)=0
+            NSLICES(NEWBUFF)=NSLCIDFRIDA
+            ISLICE1(NEWBUFF)=1
+            ISLICEDIR(NEWBUFF)=1
+            LSLCID(NEWBUFF)=.TRUE.
+            ISLCID(:,NEWBUFF)=IDSLICE
           ELSE
             CALL SLICES_CLEAR(NEWBUFF)
           END IF
 ! fibres of a MEGARA LCB RSS image (2D FITS image read without rotation)
           LMEGTRY=.FALSE.
-          IF((.NOT.LREDUCEME).AND.(.NOT.LRSS))THEN
+          IF((.NOT.LREDUCEME).AND.(.NOT.LRSS).AND.(.NOT.LFRIDARSS))THEN
             IF((NAXES.EQ.2).AND.(IROTATE.EQ.0)) LMEGTRY=.TRUE.
           END IF
           CALL MEGARA_FIBERS(BASENAME,NEWBUFF,LMEGTRY)

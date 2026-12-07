@@ -27,6 +27,10 @@
 ! The row is found with the same index mapping used by SLEEFITS to build
 ! the RSS image (N = oversampling_slice_width, integer divisions):
 ! IY=((J-1)/N)*NC2+I for option -2 and IY=((I-1)/N)*NC1+J for option -3.
+! For option -2, the RSS slice (J-1)/N+1 is replaced by the RSS slice
+! that holds that IFU slice (RSS_SLICE), which differs for FRIDA RSS
+! images read as 2D images, whose slices are ordered by their slice IDs
+! (see FRIDA_RSS): IY=(RSS_SLICE(NBUFF,(J-1)/N+1)-1)*NC2+I.
 ! With IROTATE=+-180 the rows of the buffer are reversed (row NYRSS-IY+1,
 ! where NYRSS is the number of rows). The N pixels of each slice get the
 ! same mean value (not divided by N), so that the IFU image has the same
@@ -38,6 +42,8 @@
         REAL FIFU(NC1,NC2)
 !
         INCLUDE 'dimensions.inc'
+!
+        INTEGER RSS_SLICE
 !
         INTEGER I,J,IY,NOVER,NYRSS
         REAL SY(NYMAX)
@@ -52,7 +58,7 @@
         DO I=1,NC2
           DO J=1,NC1
             IF(IOPTCUBE(NBUFF).EQ.-2)THEN
-              IY=((J-1)/NOVER)*NC2+I
+              IY=(RSS_SLICE(NBUFF,(J-1)/NOVER+1)-1)*NC2+I
             ELSE
               IY=((I-1)/NOVER)*NC1+J
             END IF

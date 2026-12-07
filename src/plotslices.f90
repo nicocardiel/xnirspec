@@ -4,7 +4,9 @@
 ! Draw thin dotted lines at the boundaries between the slices of the image
 ! in buffer NBUFF, when it is a 2D RSS image obtained from a 3D cube (slice
 ! information in the COMMON block BLKSLICES, see SLICES_COPY), and write
-! the number of each slice (COMMON block BLKSLICENUM) outside the image:
+! the number of each slice (COMMON block BLKSLICENUM; the slice ID, COMMON
+! block BLKSLCID, for FRIDA RSS images read as 2D images, see FRIDA_RSS)
+! outside the image:
 ! on the right, centred vertically on the slice, when the slices are
 ! stacked along Y, or above the image, centred horizontally, when they are
 ! stacked along X. Nothing is done if the buffer has no slices.
@@ -47,6 +49,7 @@
         INTEGER NBUFF
 !
         INCLUDE 'dimensions.inc'
+        INCLUDE 'frida.inc'
 !
         REAL CHNUM                !character height of the slice numbers
         PARAMETER (CHNUM=0.8)
@@ -141,7 +144,12 @@
 ! visible part of the band between the boundaries K and K+1
               C1=MAX(CMIN,SLICE0(NBUFF)+REAL(K*NSLICEPIX(NBUFF)))
               C2=MIN(CMAX,SLICE0(NBUFF)+REAL((K+1)*NSLICEPIX(NBUFF)))
-              WRITE(CNUM,'(I12)') NUM
+! slice ID instead of the position in the RSS image (FRIDA RSS images)
+              IF(LSLCID(NBUFF).AND.(NUM.LE.NSLCIDFRIDA))THEN
+                WRITE(CNUM,'(I12)') ISLCID(NUM,NBUFF)
+              ELSE
+                WRITE(CNUM,'(I12)') NUM
+              END IF
               CNUM=ADJUSTL(CNUM)
               L=LEN_TRIM(CNUM)
               IF(ISLICEAXIS(NBUFF).EQ.1)THEN

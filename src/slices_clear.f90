@@ -7,7 +7,9 @@
 ! block BLKRSSCUBE, see RSSCUBE_STATUS), and the numbering of the slices
 ! (NSLICES=0, ISLICE1=1, ISLICEDIR=1; COMMON block BLKSLICENUM), and mark
 ! the buffer as not containing a MEGARA LCB RSS image (LMEGARA=.FALSE.;
-! COMMON block BLKMEGARA, see MEGARA_FIBERS). To be used when a new image
+! COMMON block BLKMEGARA, see MEGARA_FIBERS), and remove the slice IDs of
+! a FRIDA RSS image (LSLCID=.FALSE.; COMMON block BLKSLCID, see
+! FRIDA_RSS). To be used when a new image
 ! that is not an RSS image with the slice geometry (or the fibres) of a
 ! previous one is stored in the buffer. With NBUFF=0, all the buffers are
 ! cleared.
@@ -23,6 +25,7 @@
 !
         INCLUDE 'dimensions.inc'
         INCLUDE 'megara.inc'
+        INCLUDE 'frida.inc'
 !
         INTEGER N1,N2
         INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
@@ -52,4 +55,5 @@
         ISLICE1(N1:N2)=1
         ISLICEDIR(N1:N2)=1
         LMEGARA(N1:N2)=.FALSE.
+        LSLCID(N1:N2)=.FALSE.
         END

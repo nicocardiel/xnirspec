@@ -28,6 +28,7 @@ boundary.f90 \
 button.inc \
 plotregion.inc \
 megara.inc \
+frida.inc \
 button.f90 \
 buttqbr.f90 \
 buttqcf.f90 \
@@ -86,6 +87,7 @@ fmedian1e.f90 \
 fpoly.f90 \
 fpolyinv.f90 \
 freadline.c \
+frida_rss.f90 \
 frobustrms0.f90 \
 frobustrms1.f90 \
 fstatistic.f90 \
@@ -161,6 +163,7 @@ rpgeras.f90 \
 rpgerasb.f90 \
 rpgerasw.f90 \
 rpgwnad.f90 \
+rss_slice.f90 \
 rsscube_status.f90 \
 sescrcube.f90 \
 sescrfits.f90 \

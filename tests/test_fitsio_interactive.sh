@@ -17,7 +17,7 @@ if [ ! -x "$driver" ]; then
     exit 1
 fi
 
-output=$(printf '%s\n' 0 2 -1 2 3 -2 '' -3 2 3 -2 2 -2 2 -2 '' -2 '' -2 '' '' '' -3 '' -1 2 0 1 '' -1 '' '' '' '' | "$driver")
+output=$(printf '%s\n' 0 2 -1 2 3 -2 '' -3 2 3 -2 2 -2 2 -2 '' -2 '' -2 '' '' '' -3 '' '' -2 2 -1 2 0 1 '' -1 '' '' '' '' | "$driver")
 status=$?
 printf '%s\n' "$output"
 if [ $status -ne 0 ]; then

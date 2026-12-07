@@ -18,6 +18,11 @@
 ! files written by WRITE_MEGARA (primary image NXMEG x NY with INSTRUME,
 ! and a FIBERS extension with the fibre keywords) are read with the
 ! extension given in the name ("[0]"), so that no question is asked.
+!
+! FRIDA RSS images stored as 2D images (FRIDA_RSS, called by SLEEFITS):
+! synthetic files written by WRITE_FRIDA (image NXFRI x NY with INSTRUME,
+! NSLWIDTH=2, NIFU and the slice IDs SLCID01 to SLCID30, as in FRIDA:
+! 1,30,2,29,...,15,16).
 !------------------------------------------------------------------------------
         PROGRAM TEST_FITSIO
         USE TEST_UTILS
@@ -31,6 +36,7 @@
         INCLUDE 'interface_lnull.inc'
         INCLUDE 'dimensions.inc'
         INCLUDE 'megara.inc'
+        INCLUDE 'frida.inc'
 !
         INTEGER NX1,NX2
         PARAMETER (NX1=7,NX2=5)
@@ -54,6 +60,13 @@
         REAL PSMEG                     !plate scale (arcsec/mm, PSCALE)
         PARAMETER (PSMEG=2.0)
         REAL XEXP,YEXP
+        CHARACTER*(*) FILE_FRI
+        PARAMETER (FILE_FRI='tmp_fitsio_frida.fits')
+        INTEGER NXFRI
+        PARAMETER (NXFRI=4)
+        INTEGER IDFRI(NSLCIDFRIDA)     !slice IDs written by WRITE_FRIDA
+        INTEGER RSSCUBE_STATUS
+        LOGICAL IFU_AVAILABLE
 !
         INTEGER I,J,K,NBAD
         INTEGER IROT(7)
@@ -80,6 +93,14 @@
         COMMON/BLKWAVECAL3/CTYPE1,CUNIT1
         COMMON/BLK_HSTFLUX1/L_PHOTFLAM,L_PHOTZPT,L_EXPTIME
         COMMON/BLK_HSTFLUX2/PHOTFLAM,PHOTZPT,EXPTIME
+        INTEGER NSLICEPIX(NMAXBUFF),ISLICEAXIS(NMAXBUFF)
+        REAL SLICE0(NMAXBUFF)
+        COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0
+        INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
+        INTEGER IOPTCUBE(NMAXBUFF),IROTCUBE(NMAXBUFF)
+        COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
+        INTEGER NSLICES(NMAXBUFF),ISLICE1(NMAXBUFF),ISLICEDIR(NMAXBUFF)
+        COMMON/BLKSLICENUM/NSLICES,ISLICE1,ISLICEDIR
 !------------------------------------------------------------------------------
         CALL Initialize_Dynamic_Array_IMAGEN
         CALL Initialize_Dynamic_Array_IMAGEN_
@@ -349,6 +370,68 @@
         CALL SLEEFITS(FILE_RT,.FALSE.,0,11,.FALSE.,0)
         CALL CHECK_TRUE('MEGARA: cleared by a new image',.NOT.LMEGARA(11))
 !------------------------------------------------------------------------------
+! FRIDA RSS image with slice IDs (buffer 11): 30 slices of 2 rows, read as
+! an RSS image built from a cube 60x2xNXFRI with option -2 and
+! oversampling_slice_width 2
+        DO K=1,NSLCIDFRIDA
+          IF(MOD(K,2).EQ.1)THEN
+            IDFRI(K)=(K+1)/2
+          ELSE
+            IDFRI(K)=NSLCIDFRIDA+1-K/2
+          END IF
+        END DO
+        CALL WRITE_FRIDA('FRIDA',2*NSLCIDFRIDA,0)
+        CALL SLEEFITS(FILE_FRI,.FALSE.,0,11,.FALSE.,0)
+        CALL CHECK_TRUE('FRIDA: LSLCID',LSLCID(11))
+        CALL CHECK_TRUE('FRIDA: slice IDs',ALL(ISLCID(:,11).EQ.IDFRI))
+        CALL CHECK_INT('FRIDA: NSLICEPIX',NSLICEPIX(11),2)
+        CALL CHECK_INT('FRIDA: ISLICEAXIS',ISLICEAXIS(11),2)
+        CALL CHECK_INT('FRIDA: NSLICES',NSLICES(11),NSLCIDFRIDA)
+        CALL CHECK_INT('FRIDA: ISLICE1',ISLICE1(11),1)
+        CALL CHECK_INT('FRIDA: ISLICEDIR',ISLICEDIR(11),1)
+        CALL CHECK_INT('FRIDA: cube NAXIS1',NCUBE(1,11),2*NSLCIDFRIDA)
+        CALL CHECK_INT('FRIDA: cube NAXIS2',NCUBE(2,11),2)
+        CALL CHECK_INT('FRIDA: cube NAXIS3',NCUBE(3,11),NXFRI)
+        CALL CHECK_INT('FRIDA: NOVERCUBE (NSLWIDTH)',NOVERCUBE(11),2)
+        CALL CHECK_INT('FRIDA: IOPTCUBE',IOPTCUBE(11),-2)
+        CALL CHECK_INT('FRIDA: RSSCUBE_STATUS',RSSCUBE_STATUS(11),2)
+        CALL CHECK_TRUE('FRIDA: IFU available',IFU_AVAILABLE(11))
+        CALL CHECK_TRUE('FRIDA: not MEGARA',.NOT.LMEGARA(11))
+! the same file read with IROTATE=90: not an RSS image
+        CALL SLEEFITS(FILE_FRI,.FALSE.,90,11,.FALSE.,0)
+        CALL CHECK_TRUE('FRIDA: not with IROTATE=90',.NOT.LSLCID(11))
+        CALL CHECK_INT('FRIDA: no slices with IROTATE=90',NSLICEPIX(11),0)
+! cases that are not handled as FRIDA RSS images (a valid image is read
+! first, so that the slice information must be removed)
+        DO K=1,6
+          CALL WRITE_FRIDA('FRIDA',2*NSLCIDFRIDA,0)
+          CALL SLEEFITS(FILE_FRI,.FALSE.,0,11,.FALSE.,0)
+          IF(K.EQ.1)THEN
+            CALL WRITE_FRIDA('OTHER',2*NSLCIDFRIDA,0)
+            CNAME='INSTRUME=OTHER'
+          ELSEIF(K.EQ.2)THEN
+            CALL WRITE_FRIDA('FRIDA',2*NSLCIDFRIDA,1)
+            CNAME='no SLCIDnn'
+          ELSEIF(K.EQ.3)THEN
+            CALL WRITE_FRIDA('FRIDA',2*NSLCIDFRIDA,2)
+            CNAME='SLCID17 missing'
+          ELSEIF(K.EQ.4)THEN
+            CALL WRITE_FRIDA('FRIDA',2*NSLCIDFRIDA,3)
+            CNAME='repeated slice ID'
+          ELSEIF(K.EQ.5)THEN
+            CALL WRITE_FRIDA('FRIDA',2*NSLCIDFRIDA+2,0)
+            CNAME='NAXIS2 not a multiple of 30'
+          ELSE
+            CALL WRITE_FRIDA('FRIDA',2*NSLCIDFRIDA,4)
+            CNAME='NIFU inconsistent with NAXIS2'
+          END IF
+          CALL SLEEFITS(FILE_FRI,.FALSE.,0,11,.FALSE.,0)
+          CALL CHECK_TRUE('FRIDA: not with '//TRIM(CNAME),.NOT.LSLCID(11))
+          CALL CHECK_INT('FRIDA: no slices with '//TRIM(CNAME), &
+           NSLICEPIX(11),0)
+        END DO
+!------------------------------------------------------------------------------
+        CALL DELETE_FILE(FILE_FRI)
         CALL DELETE_FILE(FILE_MEG)
         CALL DELETE_FILE(FILE_RT)
         CALL DELETE_FILE(FILE_NULL)
@@ -547,5 +630,52 @@
         CALL CHECK_INT('CFITSIO status writing MEGARA file ('// &
          TRIM(CINSTR)//')',ISTATUS,0)
         END SUBROUTINE WRITE_MEGARA
+!------------------------------------------------------------------------------
+! SUBROUTINE WRITE_FRIDA(CINSTR,NY,IMODE)
+!
+! Write FILE_FRI: image NXFRI x NY (BITPIX=-32, value of row I = I) with
+! INSTRUME=CINSTR, NSLWIDTH=2, NIFU=NY/30 and SLCIDnn=IDFRI(nn), except:
+! IMODE=1, no SLCIDnn; IMODE=2, SLCID17 missing; IMODE=3, SLCID05 with
+! the value of SLCID04; IMODE=4, NIFU=NY/30+1.
+!------------------------------------------------------------------------------
+        SUBROUTINE WRITE_FRIDA(CINSTR,NY,IMODE)
+        CHARACTER*(*), INTENT(IN) :: CINSTR
+        INTEGER, INTENT(IN) :: NY,IMODE
+!
+        INTEGER KK,NIFU,ID
+        INTEGER NAX(2)
+        REAL, ALLOCATABLE :: FM(:)
+        CHARACTER*7 CKEY
+!
+        CALL DELETE_FILE(FILE_FRI)
+        ALLOCATE(FM(NXFRI*NY))
+        DO KK=1,NXFRI*NY
+          FM(KK)=REAL((KK-1)/NXFRI+1)
+        END DO
+        ISTATUS=0
+        NAX=(/NXFRI,NY/)
+        CALL FTINIT(IUNIT,'!'//FILE_FRI,1,ISTATUS)
+        CALL FTPHPR(IUNIT,.TRUE.,-32,2,NAX,0,1,.TRUE.,ISTATUS)
+        CALL FTPKYS(IUNIT,'INSTRUME',CINSTR,'instrument',ISTATUS)
+        NIFU=NY/NSLCIDFRIDA
+        IF(IMODE.EQ.4) NIFU=NIFU+1
+        CALL FTPKYJ(IUNIT,'NIFU',NIFU,'rows per slice',ISTATUS)
+        CALL FTPKYJ(IUNIT,'NSLWIDTH',2,'pixels across each slice',ISTATUS)
+        IF(IMODE.NE.1)THEN
+          DO KK=1,NSLCIDFRIDA
+            WRITE(CKEY,'(A5,I2.2)') 'SLCID',KK
+            ID=IDFRI(KK)
+            IF((IMODE.EQ.3).AND.(KK.EQ.5)) ID=IDFRI(4)
+            IF(.NOT.((IMODE.EQ.2).AND.(KK.EQ.17)))THEN
+              CALL FTPKYJ(IUNIT,CKEY,ID,'slice ID',ISTATUS)
+            END IF
+          END DO
+        END IF
+        CALL FTPPRE(IUNIT,1,1,NXFRI*NY,FM,ISTATUS)
+        DEALLOCATE(FM)
+        CALL FTCLOS(IUNIT,ISTATUS)
+        CALL CHECK_INT('CFITSIO status writing FRIDA file ('// &
+         TRIM(CINSTR)//')',ISTATUS,0)
+        END SUBROUTINE WRITE_FRIDA
 !
         END PROGRAM TEST_FITSIO
