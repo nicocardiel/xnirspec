@@ -25,7 +25,8 @@
 !   when that shift is possible (IFU_CANSHIFT): an IFU image of the current
 !   buffer is displayed, its range of columns is not the whole image, and
 !   it does not touch the edge of the image in that direction. The arrows
-!   are the Hershey symbols 2263 and 2261.
+!   are the Hershey symbols 2263 and 2261, preceded by their keyboard
+!   accelerators [-] and [+] (see CLINBUT in the main program).
 ! - Buttons 41 to 44 ("zoom", "whole", "min,max", "manual lim."), which
 !   change the limits of the 1D cuts (HPLOT), are active when at least one
 !   data buffer has been defined (as set by ACTIVEBUT).
@@ -140,17 +141,17 @@
             CALL BUTTON(52,TRIM(CLABEL),3)                 !disabled button
           END IF
 ! buttons 57 and 58: shift the columns of the IFU image (arrows)
-          CALL BUTTON(57,'\(2263)',0)
+          CALL BUTTON(57,'[-]\(2263)',0)
           IF(LLEFTACTIVE)THEN
-            CALL BUTTON(57,'\(2263)',NCOLOR)
+            CALL BUTTON(57,'[-]\(2263)',NCOLOR)
           ELSE
-            CALL BUTTON(57,'\(2263)',3)                   !disabled button
+            CALL BUTTON(57,'[-]\(2263)',3)                 !disabled button
           END IF
-          CALL BUTTON(58,'\(2261)',0)
+          CALL BUTTON(58,'[+]\(2261)',0)
           IF(LRIGHTACTIVE)THEN
-            CALL BUTTON(58,'\(2261)',NCOLOR)
+            CALL BUTTON(58,'[+]\(2261)',NCOLOR)
           ELSE
-            CALL BUTTON(58,'\(2261)',3)                   !disabled button
+            CALL BUTTON(58,'[+]\(2261)',3)                 !disabled button
           END IF
 ! buttons 41 to 44: limits of the 1D cuts
           DO I=41,44

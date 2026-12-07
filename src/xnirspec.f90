@@ -784,7 +784,7 @@
                      '?  crkeu. '// & !02
                      '   9123456'// & !03
                      '          '// & !04
-                     '     o    '// & !05
+                     '     o-+  '// & !05
                      '          '// & !06
                      '          '// & !07
                      '          '// & !08
@@ -2893,10 +2893,10 @@
 ! shift is possible, see IFU_CANSHIFT and OVERBUTTON)
           ELSEIF((NB.EQ.57).OR.(NB.EQ.58))THEN
             IF(NB.EQ.57)THEN
-              CALL BUTTON(NB,'\(2263)',5)
+              CALL BUTTON(NB,'[-]\(2263)',5)
               IDIRIFU=-1
             ELSE
-              CALL BUTTON(NB,'\(2261)',5)
+              CALL BUTTON(NB,'[+]\(2261)',5)
               IDIRIFU=1
             END IF
             JIFU1=IFUJ1
