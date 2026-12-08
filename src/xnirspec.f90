@@ -23,6 +23,7 @@
 ! parameters
         INCLUDE 'dimensions.inc'
         INCLUDE 'largest.inc'
+        INCLUDE 'megara.inc'
         INCLUDE 'version.inc'
 !
         INTEGER NMAPMAX
@@ -226,6 +227,8 @@
         INTEGER IFIBCUR                   !MEGARA fibre under the cursor
         LOGICAL LCUTNEWBUFF      !upper-left plot redrawn for the new buffer
         INTEGER NBIFUOUT          !buffer where the IFU image is stored (3)
+        REAL PIXSIZEIFU           !pixel size of the stored MEGARA IFU image (3)
+        LOGICAL LFLUXIFU          !flux-conserving MEGARA IFU image (3)
         LOGICAL LFITCUT                  !.TRUE. if PCUTGAUSS fitted the cut
         LOGICAL LSAVEDCUT                  !.TRUE. if PSAVECUT saved the cut
         REAL X0FITCUT,SIGMAFITCUT,AMPFITCUT     !gaussian fitted by PCUTGAUSS
@@ -1522,8 +1525,34 @@
                 IF(C255(1:1).EQ.'n') NBIFUOUT=0
               END IF
             END IF
+! MEGARA (hexagons resampled onto square pixels): pixel size (default
+! 0.3 arcsec, the default of convert_rss_cube in megaradrp; in other
+! units, the same fraction of the fibre spacing, 0.537 arcsec) and type
+! of values
+            PIXSIZEIFU=0.0
+            LFLUXIFU=.TRUE.
             IF(NBIFUOUT.GT.0)THEN
-              CALL IFU_TOBUFF(NBIFUOUT,LOK)
+              IF(LMEGARA(IFUBUFF))THEN
+                IF(TRIM(CFIBUNIT(IFUBUFF)).EQ.'arcsec')THEN
+                  CDUMMY='0.3'
+                ELSE
+                  WRITE(CDUMMY,'(G12.5)') 0.3/0.537*HEXSIZE(IFUBUFF)
+                  CDUMMY=ADJUSTL(CDUMMY)
+                END IF
+                DO WHILE(.NOT.(PIXSIZEIFU.GT.0.0))
+                  PIXSIZEIFU=READF('Pixel size ('// &
+                   TRIM(CFIBUNIT(IFUBUFF))//')',TRIM(CDUMMY))
+                  IF(.NOT.(PIXSIZEIFU.GT.0.0))THEN
+                    WRITE(*,101) 'ERROR: the pixel size must be positive'
+                  END IF
+                END DO
+                C255=READC('Pixel values: [f]lux (conserved) or '// &
+                 '[s]urface brightness (f/s)','f','fs')
+                LFLUXIFU=(C255(1:1).EQ.'f')
+              END IF
+            END IF
+            IF(NBIFUOUT.GT.0)THEN
+              CALL IFU_TOBUFF(NBIFUOUT,PIXSIZEIFU,LFLUXIFU,LOK)
               IF(LOK)THEN
 ! the source buffer has been overwritten: the IFU image can no longer be
 ! redrawn or shifted from it

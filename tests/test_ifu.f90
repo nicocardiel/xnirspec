@@ -2,7 +2,9 @@
 ! Unit tests for the IFU reconstruction of RSS images: IFU_AVAILABLE,
 ! IFUIMAGE (also for RSS images with slice IDs, COMMON BLKSLCID, and
 ! RSS_SLICE), the storage of the displayed IFU image in a buffer
-! (IFU_TOBUFF, with the errors computed by YCUTERR), PLOTIFU (with the PGPLOT /NULL device), IFU_HIDE (through
+! (IFU_TOBUFF, with the errors computed by YCUTERR; for MEGARA, with the
+! hexagons resampled onto square pixels by MEGARA_GRID, MEGARA_RASTER and
+! HEXOVERLAP), PLOTIFU (with the PGPLOT /NULL device), IFU_HIDE (through
 ! SUBPLOT), the shift of the columns of the IFU image (SHIFTIFU and
 ! IFU_CANSHIFT, buttons 57 and 58), the conversion of a cursor
 ! position into IFU coordinates (IFUCURSOR), and the 1D cuts drawn by
@@ -56,6 +58,11 @@
         INTEGER IDS12(NC1)
         LOGICAL LOKBUF
         REAL SYE(NYMAX)
+        REAL HEXOVERLAP
+        INTEGER NXG,NYG,JP,IP,NOK
+        REAL X0G,Y0G,PIXS,AHEX,SUMA
+        REAL SYM(NYMAX)
+        REAL, ALLOCATABLE :: FMEG(:,:),FMEGE(:,:)
         CHARACTER*255 INFILE(NMAXBUFF)
         INTEGER NFRAMES(NMAXBUFF)
         COMMON/BLKINFILE/INFILE
@@ -701,7 +708,7 @@
         NAXIS(:,5)=(/NC3,NYRSS/)
         NSLICEPIX(5)=NC2
         NFRAMES(5)=9
-        CALL IFU_TOBUFF(5,LOKBUF)
+        CALL IFU_TOBUFF(5,0.0,.TRUE.,LOKBUF)
         CALL CHECK_TRUE('IFU_TOBUFF #1 -> #5: done',LOKBUF)
         CALL CHECK_TRUE('IFU_TOBUFF: dimensions of the cube', &
          (NAXIS(1,5).EQ.NC1).AND.(NAXIS(2,5).EQ.NC2))
@@ -728,7 +735,7 @@
          (NAXIS(1,1).EQ.NC3).AND.IFU_AVAILABLE(1))
 ! without errors of the source buffer: err #5 undefined
         NAXIS(:,7)=0
-        CALL IFU_TOBUFF(5,LOKBUF)
+        CALL IFU_TOBUFF(5,0.0,.TRUE.,LOKBUF)
         CALL CHECK_TRUE('IFU_TOBUFF without errors: done',LOKBUF)
         CALL CHECK_TRUE('IFU_TOBUFF without errors: err #5 undefined', &
          (NAXIS(1,11).EQ.0).AND.(NAXIS(2,11).EQ.0))
@@ -736,35 +743,170 @@
          INFILE(11),'[undefined]')
 ! from #12 (slices ordered by their slice IDs): image in IFU order
         IFUBUFF=12
-        CALL IFU_TOBUFF(4,LOKBUF)
+        CALL IFU_TOBUFF(4,0.0,.TRUE.,LOKBUF)
         CALL CHECK_TRUE('IFU_TOBUFF #12 (slice IDs) -> #4: done',LOKBUF)
         CALL CHECK_TRUE('IFU_TOBUFF #12: values in IFU order', &
          ALL(ABS(IMAGEN(1:NC1,1:NC2,4)-FEXP).LE.1.E-4))
         CALL CHECK_TRUE('IFU_TOBUFF #12: no slice IDs in #4', &
          .NOT.LSLCID(4))
-! not done: MEGARA image (#6), no IFU image displayed, invalid buffer
-        IFUBUFF=6
-        CALL IFU_TOBUFF(4,LOKBUF)
-        CALL CHECK_TRUE('IFU_TOBUFF MEGARA: not done',.NOT.LOKBUF)
+! not done: no IFU image displayed, invalid buffer
         IFUBUFF=1
         LIFUSHOWN=.FALSE.
-        CALL IFU_TOBUFF(4,LOKBUF)
+        CALL IFU_TOBUFF(4,0.0,.TRUE.,LOKBUF)
         CALL CHECK_TRUE('IFU_TOBUFF without IFU image: not done', &
          .NOT.LOKBUF)
         LIFUSHOWN=.TRUE.
-        CALL IFU_TOBUFF(NMAXBUFF/2+1,LOKBUF)
+        CALL IFU_TOBUFF(NMAXBUFF/2+1,0.0,.TRUE.,LOKBUF)
         CALL CHECK_TRUE('IFU_TOBUFF to an error buffer: not done', &
          .NOT.LOKBUF)
         CALL CHECK_TRUE('IFU_TOBUFF not done: #4 unchanged', &
          ALL(ABS(IMAGEN(1:NC1,1:NC2,4)-FEXP).LE.1.E-4))
 ! the source buffer itself: computed before being overwritten
-        CALL IFU_TOBUFF(1,LOKBUF)
+        CALL IFU_TOBUFF(1,0.0,.TRUE.,LOKBUF)
         CALL CHECK_TRUE('IFU_TOBUFF #1 -> #1: done',LOKBUF)
         CALL CHECK_TRUE('IFU_TOBUFF #1 -> #1: values', &
          ALL(ABS(IMAGEN(1:NC1,1:NC2,1)-FEXP).LE.1.E-4).AND. &
          (NAXIS(1,1).EQ.NC1).AND.(NAXIS(2,1).EQ.NC2))
         CALL CHECK_TRUE('IFU_TOBUFF #1 -> #1: no IFU available', &
          .NOT.IFU_AVAILABLE(1))
+        LIFUSHOWN=.FALSE.
+!------------------------------------------------------------------------------
+! HEXOVERLAP: hexagon with D=1 (flat-to-flat), area SQRT(3)/2
+        AHEX=0.5*SQRT(3.0)
+! square of side 1 centred on the hexagon: 1 minus 4 corner regions,
+! 4*INT_{y0}^{1/2} (y/SQRT(3)+0.5-1/SQRT(3)) dy, y0=(1/SQRT(3)-0.5)*SQRT(3)
+        CALL CHECK_REAL('HEXOVERLAP: centred square of side D', &
+         HEXOVERLAP(0.3,-0.2,1.0,0.3,-0.2,1.0),0.8452995,1.E-5,1.E-6)
+        CALL CHECK_REAL('HEXOVERLAP: square inside the hexagon', &
+         HEXOVERLAP(0.1,0.05,0.2,0.0,0.0,1.0),0.04,1.E-5,1.E-7)
+        CALL CHECK_REAL('HEXOVERLAP: hexagon inside the square', &
+         HEXOVERLAP(0.0,0.0,10.0,1.0,-2.0,1.0),AHEX,1.E-5,1.E-7)
+        CALL CHECK_REAL('HEXOVERLAP: disjoint', &
+         HEXOVERLAP(0.0,0.0,1.0,1.1,0.0,1.0),0.0,0.0,0.0)
+        CALL CHECK_REAL('HEXOVERLAP: square beyond the corner', &
+         HEXOVERLAP(1.0,0.75,0.5,0.0,0.0,1.0),0.0,0.0,0.0)
+! the square [0,1] x [0,1] contains the upper-right quarter of the
+! hexagon centred at (0,0)
+        CALL CHECK_REAL('HEXOVERLAP: quarter of the hexagon', &
+         HEXOVERLAP(0.5,0.5,1.0,0.0,0.0,1.0),0.25*AHEX,1.E-5,1.E-7)
+! partition: the overlaps with the pixels of a grid covering the
+! hexagon add up to its area
+        SUMA=0.0
+        DO I=-5,5
+          DO J=-5,5
+            SUMA=SUMA+HEXOVERLAP(0.25*REAL(J),0.25*REAL(I),0.25, &
+             0.13,0.07,1.0)
+          END DO
+        END DO
+        CALL CHECK_REAL('HEXOVERLAP: partition',SUMA,AHEX,1.E-5,1.E-7)
+!------------------------------------------------------------------------------
+! MEGARA_GRID and MEGARA_RASTER for the MEGARA buffer #6 (columns 2 to
+! 4: SY(I)=30+I); fibre 614 is a sky fibre, so the reference fibre is
+! fibre 1, at (0,0)
+        DO I=1,NFIBMEGARA
+          DO K=1,NC3
+            IMAGEN(K,I,6)=REAL(10*K+I)
+          END DO
+        END DO
+        CALL CHECK_TRUE('MEGARA_GRID: buffer #6 is MEGARA',LMEGARA(6).AND. &
+         (IFIBFLAG(614,6).EQ.0).AND.(IFIBFLAG(1,6).EQ.1))
+        CALL YCUT(6,2,4,SYM)
+        PIXS=0.3
+        CALL MEGARA_GRID(6,PIXS,NXG,NYG,X0G,Y0G)
+! FLOOR((XMIN-R)/S+0.5) and CEILING((XMAX+R)/S-0.5), with XMIN=0,
+! XMAX=31*SQRT(3)/2 (column 31: fibres 621-623), YMIN=0 and YMAX=19.5
+        CALL CHECK_INT('MEGARA_GRID: NX',NXG, &
+         CEILING((31.0*0.5*SQRT(3.0)+1.0/SQRT(3.0))/PIXS-0.5)- &
+         FLOOR(-1.0/SQRT(3.0)/PIXS+0.5)+1)
+        CALL CHECK_INT('MEGARA_GRID: NY',NYG, &
+         CEILING((19.5+0.5)/PIXS-0.5)-FLOOR(-0.5/PIXS+0.5)+1)
+        CALL CHECK_REAL('MEGARA_GRID: X0',X0G,-0.6,1.E-5,1.E-6)
+        CALL CHECK_REAL('MEGARA_GRID: Y0',Y0G,-0.6,1.E-5,1.E-6)
+        CALL CHECK_TRUE('MEGARA_GRID: all the hexagons covered', &
+         (X0G-0.5*PIXS.LE.-1.0/SQRT(3.0)).AND.(Y0G-0.5*PIXS.LE.-0.5).AND. &
+         (X0G+(REAL(NXG)-0.5)*PIXS.GE.31.0*0.5*SQRT(3.0)+1.0/SQRT(3.0)).AND. &
+         (Y0G+(REAL(NYG)-0.5)*PIXS.GE.20.0))
+        ALLOCATE(FMEG(NXG,NYG),FMEGE(NXG,NYG))
+! surface brightness: the pixel that contains the centre of a fibre lies
+! inside its hexagon and gets its value (invalid fibre 600 included)
+        CALL MEGARA_RASTER(6,SYM,PIXS,.FALSE.,.FALSE.,NXG,NYG,X0G,Y0G,FMEG)
+        NOK=0
+        DO K=1,NFIBMEGARA
+          IF(IFIBFLAG(K,6).NE.0)THEN
+            JP=NINT((XFIB(K,6)-X0G)/PIXS)+1
+            IP=NINT((YFIB(K,6)-Y0G)/PIXS)+1
+            IF(ABS(FMEG(JP,IP)-SYM(K)).LE.1.E-4*SYM(K)) NOK=NOK+1
+          END IF
+        END DO
+        CALL CHECK_INT('MEGARA_RASTER surface brightness: fibre values', &
+         NOK,COUNT(IFIBFLAG(:,6).NE.0))
+        CALL CHECK_REAL('MEGARA_RASTER: pixel outside the hexagons', &
+         FMEG(1,1),0.0,0.0,0.0)
+! flux: the sum of the pixels is the sum of the fibre values
+        CALL MEGARA_RASTER(6,SYM,PIXS,.TRUE.,.FALSE.,NXG,NYG,X0G,Y0G,FMEG)
+        CALL CHECK_REAL('MEGARA_RASTER flux: total',SUM(FMEG), &
+         SUM(SYM(1:NFIBMEGARA),MASK=(IFIBFLAG(:,6).NE.0)),1.E-5,0.0)
+        JP=NINT((XFIB(45,6)-X0G)/PIXS)+1
+        IP=NINT((YFIB(45,6)-Y0G)/PIXS)+1
+        CALL CHECK_REAL('MEGARA_RASTER flux: pixel inside fibre 45', &
+         FMEG(JP,IP),SYM(45)*PIXS*PIXS/AHEX,1.E-5,0.0)
+! errors added in quadrature: a pixel inside a single hexagon gets the
+! error of the fibre (surface brightness)
+        SYE=1.0
+        CALL MEGARA_RASTER(6,SYE,PIXS,.FALSE.,.TRUE.,NXG,NYG,X0G,Y0G,FMEGE)
+        CALL CHECK_REAL('MEGARA_RASTER errors: pixel inside fibre 45', &
+         FMEGE(JP,IP),1.0,1.E-5,0.0)
+! a pixel centred on the upper flat side of a hexagon: half inside
+        CALL CHECK_REAL('HEXOVERLAP: pixel on a flat side', &
+         HEXOVERLAP(XFIB(45,6),YFIB(45,6)+0.5,0.2,XFIB(45,6),YFIB(45,6), &
+         1.0),0.02,1.E-5,1.E-7)
+! a NaN fibre value makes NaN the pixels that overlap its hexagon
+        SYM(45)=0.0
+        SYM(45)=SYM(45)/SYM(45)
+        CALL MEGARA_RASTER(6,SYM,PIXS,.TRUE.,.FALSE.,NXG,NYG,X0G,Y0G,FMEG)
+        CALL CHECK_TRUE('MEGARA_RASTER: NaN fibre', &
+         (FMEG(JP,IP).NE.FMEG(JP,IP)).AND.(FMEG(1,1).EQ.0.0))
+        DEALLOCATE(FMEG,FMEGE)
+!------------------------------------------------------------------------------
+! IFU_TOBUFF from the MEGARA buffer #6 (columns 2 to 4), with errors 1 in
+! err #6 (#12), stored in #4
+        LIFUSHOWN=.TRUE.
+        IFUBUFF=6
+        IFUJ1=2
+        IFUJ2=4
+        INFILE(6)='megara.fits'
+        NAXIS(:,12)=(/NC3,NFIBMEGARA/)
+        IMAGEN(1:NC3,1:NFIBMEGARA,12)=1.0
+        CALL YCUT(6,2,4,SYM)
+        CALL IFU_TOBUFF(4,0.3,.TRUE.,LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF MEGARA -> #4: done',LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF MEGARA: dimensions', &
+         (NAXIS(1,4).EQ.NXG).AND.(NAXIS(2,4).EQ.NYG))
+        CALL CHECK_REAL('IFU_TOBUFF MEGARA: total flux', &
+         SUM(IMAGEN(1:NXG,1:NYG,4)), &
+         SUM(SYM(1:NFIBMEGARA),MASK=(IFIBFLAG(:,6).NE.0)),1.E-5,0.0)
+        CALL CHECK_TRUE('IFU_TOBUFF MEGARA: not MEGARA any more', &
+         .NOT.LMEGARA(4))
+        CALL CHECK_STR('IFU_TOBUFF MEGARA: file name',INFILE(4), &
+         'IFU X=[2,4] of #6 (0.3 arcsec/pixel, flux): megara.fits')
+        CALL CHECK_TRUE('IFU_TOBUFF MEGARA: error buffer dimensions', &
+         (NAXIS(1,10).EQ.NXG).AND.(NAXIS(2,10).EQ.NYG))
+        CALL CHECK_REAL('IFU_TOBUFF MEGARA: error inside fibre 45', &
+         IMAGEN(JP,IP,10),PIXS*PIXS/AHEX/SQRT(3.0),1.E-5,0.0)
+        CALL CHECK_STR('IFU_TOBUFF MEGARA: error file name',INFILE(10), &
+         'IFU X=[2,4] of #6 (0.3 arcsec/pixel, flux): megara.fits (errors)')
+        CALL IFU_TOBUFF(4,0.25,.FALSE.,LOKBUF)
+        CALL CHECK_STR('IFU_TOBUFF MEGARA: file name (surface brightness)', &
+         INFILE(4),'IFU X=[2,4] of #6 (0.25 arcsec/pixel, '// &
+         'surface brightness): megara.fits')
+! not done: pixel size not positive, or image too large
+        NAXIS(:,4)=(/7,8/)
+        CALL IFU_TOBUFF(4,0.0,.TRUE.,LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF MEGARA: pixel size 0 not done', &
+         .NOT.LOKBUF)
+        CALL IFU_TOBUFF(4,1.E-4,.TRUE.,LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF MEGARA: image too large not done', &
+         (.NOT.LOKBUF).AND.(NAXIS(1,4).EQ.7).AND.(NAXIS(2,4).EQ.8))
         LIFUSHOWN=.FALSE.
 !------------------------------------------------------------------------------
         CALL PGCLOS

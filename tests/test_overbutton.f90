@@ -8,7 +8,7 @@
 ! which IFU_AVAILABLE is .TRUE.; buttons 41-44 (limits of the 1D cuts) when
 ! at least one buffer is defined. While the IFU image is displayed
 ! (LIFUSHOWN), buttons 41-44, 51, 53 and 54 are disabled, and button 3
-! (store the IFU image in a buffer) is active, except for MEGARA images.
+! (store the IFU image in a buffer) is active, also for MEGARA images.
 ! Buttons are used in text mode without plotting them, so no graphic device
 ! is needed.
 !------------------------------------------------------------------------------
@@ -139,14 +139,11 @@
         CALL CHECK_TRUE('IFU column 3: 57 active',EXIST_BUTT(57))
         CALL CHECK_TRUE('IFU column 3: 58 active',EXIST_BUTT(58))
         CALL CHECK_TRUE('IFU displayed: 3 active',EXIST_BUTT(3))
-! IFU image of a MEGARA image (hexagons): 3 disabled
+! IFU image of a MEGARA image (hexagons resampled onto pixels): 3 active
         LMEGARA(1)=.TRUE.
         CALL OVERBUTTON(.FALSE.,NCOLOR4)
-        CALL CHECK_TRUE('MEGARA IFU displayed: 3 disabled', &
-         .NOT.EXIST_BUTT(3))
+        CALL CHECK_TRUE('MEGARA IFU displayed: 3 active',EXIST_BUTT(3))
         LMEGARA(1)=.FALSE.
-        CALL OVERBUTTON(.FALSE.,NCOLOR4)
-        CALL CHECK_TRUE('IFU displayed again: 3 active',EXIST_BUTT(3))
         IFUJ1=1
         IFUJ2=1
         CALL OVERBUTTON(.FALSE.,NCOLOR4)

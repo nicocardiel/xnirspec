@@ -22,9 +22,7 @@
 !   (IFU_AVAILABLE(NCBUFF)).
 ! - Button 3 ("IFU -> buff") stores the displayed IFU image in a buffer
 !   (IFU_TOBUFF). It is always visible, but it is only active while the
-!   IFU image is displayed (LIFUSHOWN), except for MEGARA LCB RSS images
-!   (LMEGARA in the COMMON block BLKMEGARA), whose hexagons have no pixel
-!   grid.
+!   IFU image is displayed (LIFUSHOWN).
 ! - Buttons 57 and 58 shift by its own width (SHIFTIFU) the range of
 !   columns of the displayed IFU image, or the range of rows (cut along X)
 !   or columns (cut along Y) of the displayed 1D cut. They are only active
@@ -62,7 +60,6 @@
         INTEGER NCOLOR
 !
         INCLUDE 'dimensions.inc'
-        INCLUDE 'megara.inc'
 !
         LOGICAL IFU_AVAILABLE,IFU_CANSHIFT,CUT_CANSHIFT
 !
@@ -116,13 +113,6 @@
         LLIMACTIVE=((NLOADED.GE.1).AND.(.NOT.LIFUSHOWN))
         LIFUACTIVE=IFU_AVAILABLE(NCBUFF)
         LTOBUFFACTIVE=LIFUSHOWN
-        IF(LTOBUFFACTIVE)THEN
-          IF((IFUBUFF.GE.1).AND.(IFUBUFF.LE.NMAXBUFF))THEN
-            LTOBUFFACTIVE=(.NOT.LMEGARA(IFUBUFF))
-          ELSE
-            LTOBUFFACTIVE=.FALSE.
-          END IF
-        END IF
         LLEFTACTIVE=(IFU_CANSHIFT(-1).OR.CUT_CANSHIFT(-1))
         LRIGHTACTIVE=(IFU_CANSHIFT(1).OR.CUT_CANSHIFT(1))
 ! down/up arrows while a cut along X is displayed

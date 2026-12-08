@@ -96,6 +96,7 @@ gauss2dfit.f90 \
 gaussfit.f90 \
 gaussfita.f90 \
 guessef.f90 \
+hexoverlap.f90 \
 histogram.f90 \
 hplot.f90 \
 ifbutton.f90 \
@@ -118,7 +119,9 @@ lusolvd.f90 \
 mapping.f90 \
 maxdimb9.f90 \
 megara_fibers.f90 \
+megara_grid.f90 \
 megara_plot.f90 \
+megara_raster.f90 \
 mideoff.f90 \
 mideoffset.f90 \
 operbox9.f90 \
