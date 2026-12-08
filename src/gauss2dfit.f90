@@ -62,6 +62,21 @@
 !                 (numerical integration)
 ! LOGICAL LSHOW -> if .TRUE. show intermediate results
 !
+! The data in the box (and the simulated data) are divided by the maximum
+! absolute value in the box (FSCALE; 1 if it is zero or not finite) before
+! the fits, so that the result does not depend on the units of the image:
+! the stopping criterion of DOWNHILL is an absolute tolerance on the sum of
+! squared residuals, and is therefore relative to the square of that peak
+! value. Since the normalised data have a peak of 1, the tolerance used is
+! MIN(YRMSTOL,YRMSTOLMAX), with YRMSTOLMAX=1E-9 (the default YRMSTOL of
+! the main program, 1E-5, gives a precision of only ~1E-3 pixels in the
+! center and ~1E-3 in the relative sigmas of noise-free profiles, and
+! 1E-9 ~1E-5). X0, Y0, SIGMAX, SIGMAY and BETA are not affected by this
+! scaling; AMP, CTE, AMPX_, AMPY_, CTEX_, CTEY_, the areas and their errors
+! are returned in the units of the image (also the initial guess of AMP
+! and CTE is given in those units). On return, IMAGEN_ contains the data
+! (or the last simulated data) in the units of the image.
+!
 !omment
 !------------------------------------------------------------------------------
         SUBROUTINE GAUSS2DFIT(NBUFF,IX1,IX2,IY1,IY2,LGUESS, &
@@ -126,6 +141,10 @@
 !!!        REAL AREA3_SIMUL(NSIMULMAX)
         REAL RANDOMNUMBER,R1,R2,ERRYF
         REAL FMEAN
+        REAL FSCALE                  !normalisation factor (peak of |data|)
+        REAL YRMSTOLMAX
+        PARAMETER(YRMSTOLMAX=1.E-9)  !largest tolerance for normalised data
+        REAL YRMSTOLN                       !tolerance used with DOWNHILL
         REAL CC(7)                 !parametros de la gaussiana para integral 2D
         LOGICAL LSIMUL
 !
@@ -208,6 +227,47 @@
         IX2_=IX2
         IY1_=IY1
         IY2_=IY2
+        IF(NBUFF.LT.0)THEN
+          INCLUDE 'deallocate_arrays.inc'
+          STOP 'FATAL ERROR: NBUFF.LT.0!'
+        END IF
+!------------------------------------------------------------------------------
+! Normalisation: the data to be fitted are stored in IMAGEN_ divided by the
+! maximum absolute value in the box (if NBUFF=0, the data are already in
+! IMAGEN_ and are scaled in place); the values in the units of the image
+! are recovered at the end (label 900)
+        FSCALE=0.
+        DO I=IY1,IY2
+          DO J=IX1,IX2
+            IF(NBUFF.EQ.0)THEN
+              FSCALE=MAX(FSCALE,ABS(IMAGEN_(J,I)))
+            ELSE
+              FSCALE=MAX(FSCALE,ABS(IMAGEN(J,I,NBUFF)))
+            END IF
+          END DO
+        END DO
+        IF((FSCALE.LE.0.0).OR.(FSCALE.GT.HUGE(FSCALE)).OR. &
+         (FSCALE.NE.FSCALE)) FSCALE=1.0
+        DO I=IY1,IY2
+          DO J=IX1,IX2
+            IF(NBUFF.EQ.0)THEN
+              IMAGEN_(J,I)=IMAGEN_(J,I)/FSCALE
+            ELSE
+              IMAGEN_(J,I)=IMAGEN(J,I,NBUFF)/FSCALE
+            END IF
+          END DO
+        END DO
+        YRMSTOLN=MIN(YRMSTOL,YRMSTOLMAX)
+        IF(LSHOW)THEN
+          WRITE(*,100) 'Normalisation factor (peak of |data|): '
+          WRITE(*,*) FSCALE
+          WRITE(*,100) 'YRMSTOL for DOWNHILL (normalised data).: '
+          WRITE(*,*) YRMSTOLN
+        END IF
+        IF(LGUESS)THEN
+          CTE=CTE/FSCALE
+          AMP=AMP/FSCALE
+        END IF
 !------------------------------------------------------------------------------
 ! Valores de partida
         IF(LGUESS)THEN
@@ -225,35 +285,23 @@
           DO J=IX1,IX2
             XF(J-IX1+1)=REAL(J-IX1+1)
             YF(J-IX1+1)=0.
-            IF(NBUFF.EQ.0)THEN
-              DO I=IY1,IY2
-                YF(J-IX1+1)=YF(J-IX1+1)+IMAGEN_(J,I)
-              END DO
-            ELSE
-              DO I=IY1,IY2
-                YF(J-IX1+1)=YF(J-IX1+1)+IMAGEN(J,I,NBUFF)
-              END DO
-            END IF
+            DO I=IY1,IY2
+              YF(J-IX1+1)=YF(J-IX1+1)+IMAGEN_(J,I)
+            END DO
             YF(J-IX1+1)=YF(J-IX1+1)/REAL(NPFITY)      !mean of NPFITY rows
           END DO
-          CALL GAUSCFIT(NPFITX,XF,YF,X0_,SIGMAX_,AMPX_,CTEX_,EEX0_,EESIGMAX_,EEAMPX_,EECTEX_,YRMSTOL)
+          CALL GAUSCFIT(NPFITX,XF,YF,X0_,SIGMAX_,AMPX_,CTEX_,EEX0_,EESIGMAX_,EEAMPX_,EECTEX_,YRMSTOLN)
           X0_=X0_+REAL(IX1-1)
 ! 2) corte en Y
           DO I=IY1,IY2
             XF(I-IY1+1)=REAL(I-IY1+1)
             YF(I-IY1+1)=0.
-            IF(NBUFF.EQ.0)THEN
-              DO J=IX1,IX2
-                YF(I-IY1+1)=YF(I-IY1+1)+IMAGEN_(J,I)
-              END DO
-            ELSE
-              DO J=IX1,IX2
-                YF(I-IY1+1)=YF(I-IY1+1)+IMAGEN(J,I,NBUFF)
-              END DO
-            END IF
+            DO J=IX1,IX2
+              YF(I-IY1+1)=YF(I-IY1+1)+IMAGEN_(J,I)
+            END DO
             YF(I-IY1+1)=YF(I-IY1+1)/REAL(NPFITX)   !mean of NPFITX columns
           END DO
-          CALL GAUSCFIT(NPFITY,XF,YF,Y0_,SIGMAY_,AMPY_,CTEY_,EEY0_,EESIGMAY_,EEAMPY_,EECTEY_,YRMSTOL)
+          CALL GAUSCFIT(NPFITY,XF,YF,Y0_,SIGMAY_,AMPY_,CTEY_,EEY0_,EESIGMAY_,EEAMPY_,EECTEY_,YRMSTOLN)
           Y0_=Y0_+REAL(IY1-1)
 ! Initial values for DOWNHILL from the 1D fits. The 1D fits correspond to
 ! the mean profiles along X and Y, not to the profiles through the center:
@@ -273,11 +321,7 @@
             XX0(2)=-1.E30
             DO I=IY1,IY2
               DO J=IX1,IX2
-                IF(NBUFF.EQ.0)THEN
-                  XX0(2)=MAX(XX0(2),IMAGEN_(J,I))
-                ELSE
-                  XX0(2)=MAX(XX0(2),IMAGEN(J,I,NBUFF))
-                END IF
+                XX0(2)=MAX(XX0(2),IMAGEN_(J,I))
               END DO
             END DO
             XX0(2)=XX0(2)-XX0(1)
@@ -300,23 +344,13 @@
         DXX0(6)=0.1
         DXX0(7)=0.01
 !
-        IF(NBUFF.GT.0)THEN !si es cero, ya tenemos los datos a ajustar
-          DO I=IY1,IY2
-            DO J=IX1,IX2
-              IMAGEN_(J,I)=IMAGEN(J,I,NBUFF)
-            END DO
-          END DO
-        ELSEIF(NBUFF.LT.0)THEN
-          INCLUDE 'deallocate_arrays.inc'
-          STOP 'FATAL ERROR: NBUFF.LT.0!'
-        END IF
         IF(LSHOW)THEN
-          print*,'>Before downhill:'
+          print*,'>Before downhill (normalised data):'
           do i=1,7
             print*,i,xx0(i),dxx0(i)
           end do
         END IF
-        CALL DOWNHILL(NDIM,XX0,DXX0,FUNKGSS2D,1.0,0.5,2.0,YRMSTOL,XX,DXX,NEVAL,500)
+        CALL DOWNHILL(NDIM,XX0,DXX0,FUNKGSS2D,1.0,0.5,2.0,YRMSTOLN,XX,DXX,NEVAL,500)
 ! restart DOWNHILL once from the solution, with a new simplex of the
 ! initial size, to avoid a premature convergence of the simplex
         DO I=1,NDIM
@@ -326,7 +360,7 @@
         IF(DXX0(1).EQ.0.0) DXX0(1)=0.1
         DXX0(2)=XX0(2)/100.
         IF(DXX0(2).EQ.0.0) DXX0(2)=0.1
-        CALL DOWNHILL(NDIM,XX0,DXX0,FUNKGSS2D,1.0,0.5,2.0,YRMSTOL,XX,DXX,NEVAL,500)
+        CALL DOWNHILL(NDIM,XX0,DXX0,FUNKGSS2D,1.0,0.5,2.0,YRMSTOLN,XX,DXX,NEVAL,500)
         IF(LSHOW)THEN
           print*,'>After downhill:'
           do i=1,7
@@ -338,7 +372,7 @@
             XX0(I)=XX(I)
             DXX0(I)=DXX(I)
           END DO
-          CALL DOWNHILL(NDIM,XX0,DXX0,FUNKGSS2DA,1.0,0.5,2.0,YRMSTOL,XX,DXX,NEVAL,500)
+          CALL DOWNHILL(NDIM,XX0,DXX0,FUNKGSS2DA,1.0,0.5,2.0,YRMSTOLN,XX,DXX,NEVAL,500)
           IF(LSHOW)THEN
             do i=1,7
               print*,i,xx(i),dxx(i)
@@ -363,19 +397,11 @@
         EEBETA=DXX(7)
 !
         AREA1=0.
-        IF(NBUFF.EQ.0)THEN
-          DO I=IY1,IY2
-            DO J=IX1,IX2
-              AREA1=AREA1+IMAGEN_(J,I)-CTE
-            END DO
+        DO I=IY1,IY2
+          DO J=IX1,IX2
+            AREA1=AREA1+IMAGEN_(J,I)-CTE
           END DO
-        ELSE
-          DO I=IY1,IY2
-            DO J=IX1,IX2
-              AREA1=AREA1+IMAGEN(J,I,NBUFF)-CTE
-            END DO
-          END DO
-        END IF
+        END DO
         AREA2=PI2*SIGMAX*SIGMAY*AMP
         DO I=1,7
           CC(I)=XX(I)
@@ -384,16 +410,16 @@
 !!!     +               REAL(IY1)-0.5,REAL(IY2)+0.5,AREA3)
 !!!        AREA3=AREA3-XX(1)*REAL(IX2-IX1+1)*REAL(IY2-IY1+1)
 !------------------------------------------------------------------------------
-        IF(NSIMUL.LT.2) RETURN      !si no hay que calcular errores, regresamos
-        IF(NBUFF.GT.NMAXBUFF/2) RETURN        !idem si no hay imagen de errores
-        IF(NBUFF.EQ.0) RETURN !idem si estamos con IMAGEN_()
+        IF(NSIMUL.LT.2) GOTO 900    !si no hay que calcular errores, regresamos
+        IF(NBUFF.GT.NMAXBUFF/2) GOTO 900      !idem si no hay imagen de errores
+        IF(NBUFF.EQ.0) GOTO 900 !idem si estamos con IMAGEN_()
         LSIMUL=.FALSE.
         DO I=IY1,IY2
           DO J=IX1,IX2
             IF(IMAGEN(J,I,NBUFF+NMAXBUFF/2).GT.0.) LSIMUL=.TRUE.
           END DO
         END DO
-        IF(.NOT.LSIMUL) RETURN       !si todos los errores son cero, regresamos
+        IF(.NOT.LSIMUL) GOTO 900     !si todos los errores son cero, regresamos
 !------------------------------------------------------------------------------
 ! guardamos los valores finales como valores de prueba para el calculo de
 ! errores
@@ -410,13 +436,13 @@
               R1=RANDOMNUMBER(NSEED)
               R2=RANDOMNUMBER(NSEED)
               ERRYF=1.41421356*IMAGEN(J,I,NBUFF+NMAXBUFF/2)*SQRT(-1.*LOG(1.-R1))*COS(PI2*R2)
-              IMAGEN_(J,I)=IMAGEN(J,I,NBUFF)+ERRYF
+              IMAGEN_(J,I)=(IMAGEN(J,I,NBUFF)+ERRYF)/FSCALE
             END DO
           END DO
           IF(IMODE.EQ.0)THEN
-            CALL DOWNHILL(NDIM,XX0,DXX0,FUNKGSS2D,1.0,0.5,2.0,YRMSTOL,XX,DXX,NEVAL,500)
+            CALL DOWNHILL(NDIM,XX0,DXX0,FUNKGSS2D,1.0,0.5,2.0,YRMSTOLN,XX,DXX,NEVAL,500)
           ELSE
-            CALL DOWNHILL(NDIM,XX0,DXX0,FUNKGSS2DA,1.0,0.5,2.0,YRMSTOL,XX,DXX,NEVAL,500)
+            CALL DOWNHILL(NDIM,XX0,DXX0,FUNKGSS2DA,1.0,0.5,2.0,YRMSTOLN,XX,DXX,NEVAL,500)
           END IF
           CTE_SIMUL(ISIMUL)=XX(1)
           AMP_SIMUL(ISIMUL)=XX(2)
@@ -458,6 +484,29 @@
 ! la siguiente linea tambien esta comentada por lo mismo de antes
 !!!        FMEAN=FMEAN0(NSIMUL,AREA3_SIMUL,EAREA3)
         EAREA3=0.
+!------------------------------------------------------------------------------
+! back to the units of the image
+900     CTE=CTE*FSCALE
+        AMP=AMP*FSCALE
+        ECTE=ECTE*FSCALE
+        EAMP=EAMP*FSCALE
+        EECTE=EECTE*FSCALE
+        EEAMP=EEAMP*FSCALE
+        CTEX_=CTEX_*FSCALE
+        CTEY_=CTEY_*FSCALE
+        AMPX_=AMPX_*FSCALE
+        AMPY_=AMPY_*FSCALE
+        AREA1=AREA1*FSCALE
+        AREA2=AREA2*FSCALE
+        AREA3=AREA3*FSCALE
+        EAREA1=EAREA1*FSCALE
+        EAREA2=EAREA2*FSCALE
+        EAREA3=EAREA3*FSCALE
+        DO I=IY1,IY2
+          DO J=IX1,IX2
+            IMAGEN_(J,I)=IMAGEN_(J,I)*FSCALE
+          END DO
+        END DO
 !------------------------------------------------------------------------------
 100     FORMAT(A,$)
 101     FORMAT(A)
