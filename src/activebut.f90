@@ -13,7 +13,7 @@
         CALL BUTTON(2,'[s]ave',NCOLOR1)
         CALL BUTTON(12,'[i]math',NCOLOR1)
 !------------------------------------------------------------------------------
-        CALL BUTTON(3,'[b]oundary',0)
+        CALL BUTTON(4,'[b]oundary',0)
 !------------------------------------------------------------------------------
         CALL BUTTON(5,'[z]oom',NCOLOR2)
         CALL BUTTON(6,'[w]hole',NCOLOR2)

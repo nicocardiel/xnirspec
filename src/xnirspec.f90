@@ -555,8 +555,8 @@
         CALL BUTTON(12,'[i]math',0)
         CALL BUTTON(12,'[i]math',3)
 !
-        CALL BUTTON(3,'[b]oundary',0)
-        CALL BUTTON(3,'[b]oundary',3)
+        CALL BUTTON(4,'[b]oundary',0)
+        CALL BUTTON(4,'[b]oundary',3)
         CALL BUTTON(13,'plot bou.',0)
         CALL BUTTON(13,'plot bou.',3)
 !
@@ -586,10 +586,8 @@
         CALL BUTTON(17,'[y] cut',0)
         CALL BUTTON(17,'[y] cut',3)
 !
-        CALL BUTTON(4,'find lines 1',0)
-        CALL BUTTON(4,'find lines 1',3)
-        CALL BUTTON(14,'find lines 2',0)
-        CALL BUTTON(14,'find lines 2',3)
+        CALL BUTTON(14,'find lines',0)
+        CALL BUTTON(14,'find lines',3)
         CALL BUTTON(8,'[m]apping',0)
         CALL BUTTON(8,'[m]apping',3)
         CALL BUTTON(8,'[m]apping',0)
@@ -817,7 +815,7 @@
           ELSE
 !.....................0000000001
 !.....................1234567890
-            CLINBUT=('lsb zw=mv '// & !00
+            CLINBUT=('ls bzw=mv '// & !00
                      'qi   xyp t'// & !01
                      '?  crkeu. '// & !02
                      '   9123456'// & !03
@@ -1508,40 +1506,16 @@
             CALL BUTTON(NB,'[s]ave',0)
             CALL BUTTON(NB,'[s]ave',NCOLOR1)
 !------------------------------------------------------------------------------
-          ELSEIF(NB.EQ.3)THEN
+          ELSEIF(NB.EQ.4)THEN
             CALL BUTTON(NB,'[b]oundary',5)
             CALL BOUNDARY(LBOUNDARY)
             IF(LBOUNDARY)THEN
-              CALL BUTTON(4,'find lines 1',NCOLOR5)
-              CALL BUTTON(14,'find lines 2',NCOLOR5)
+              CALL BUTTON(14,'find lines',NCOLOR5)
               LPBOUND=.TRUE.
               CALL BUTTON(13,'plot bou.',0)
               CALL BUTTON(13,'plot bou.',1)
             END IF
             CALL BUTTON(NB,'[b]oundary',0)
-!------------------------------------------------------------------------------
-          ELSEIF(NB.EQ.4)THEN
-            CALL BUTTON(NB,'find lines 1',5)
-            WRITE(*,101) 'Press mouse within boundary...'
-            CALL PGSCI(5)
-            CALL RPGBAND(7,0,0.,0.,XC,YC,CH)
-            CALL PGSCI(1)
-            IF(CH.EQ.'X')THEN
-              WRITE(*,101) '...operation canceled!'
-            ELSE
-              WRITE(*,101) '...OK!'
-              CALL WHEREAMI(XC,YC,COEFFBL00,COEFFBA00,-1,-1,.TRUE.)
-              WRITE(CDUMMY,*) NYFINDAL
-              NYFINDAL=READILIM('Y grid looking for spectral lines',CDUMMY,1,NXYMAX/4)
-              WRITE(CDUMMY,*) NINLINE
-              NINLINE=READILIM('No. of peaks/line found',CDUMMY,1,NYFINDAL)
-              WRITE(CDUMMY,*) NWIDTH
-              NWIDTH=READILIM('No. of pixels to search for peaks (odd)',CDUMMY,3,NWIDTHMAX)
-!!!           CALL EXPLINE(XC,YC,COEFFBL00,COEFFBA00)
-              CALL EXPLINE(XC,COEFFBL00,COEFFBA00)
-            END IF
-            CALL BUTTON(NB,'find lines 1',0)
-            CALL BUTTON(NB,'find lines 1',NCOLOR5)
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.5)THEN
             CALL BUTTON(NB,'[z]oom',5)
@@ -1781,8 +1755,7 @@
                   END IF
                   LBOUNDARY=(LBOUNDL.AND.LBOUNDA)
                   IF(LBOUNDARY)THEN
-                    CALL BUTTON(4,'find lines 1',NCOLOR5)
-                    CALL BUTTON(14,'find lines 2',NCOLOR5)
+                    CALL BUTTON(14,'find lines',NCOLOR5)
                   END IF
                   WRITE(CDUMMY,*) NSTACK
                   CALL RMBLANK(CDUMMY,CDUMMY,L1)
@@ -1835,50 +1808,78 @@
             END IF
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.14)THEN
-            CALL BUTTON(NB,'find lines 2',5)
-            WRITE(CDUMMY,*) NWIDTH
-            NWIDTH=READILIM('No. of pixels to search for peaks (odd)',CDUMMY,3,NWIDTHMAX)
-            CH='A'
-            DO WHILE(CH.NE.'X')
-              WRITE(*,101) 'Press mouse in sky line...'
+            CALL BUTTON(NB,'find lines',5)
+! both options add BA lines to the boundary
+            WRITE(*,101) 'Select the type of line search:'
+            WRITE(*,101) '  1 : automatic search of the spectral lines, starting at a '// &
+             'position within the boundary'
+            WRITE(*,101) '  2 : individual lines (e.g. sky lines), selected one by one '// &
+             'with the mouse'
+            C255=READC('Option (1/2)','@','12')
+            IF(C255(1:1).EQ.'1')THEN
+              WRITE(*,101) 'Press mouse within boundary...'
               CALL PGSCI(5)
               CALL RPGBAND(7,0,0.,0.,XC,YC,CH)
               CALL PGSCI(1)
               IF(CH.EQ.'X')THEN
                 WRITE(*,101) '...operation canceled!'
               ELSE
-                CALL WHEREAMI(XC,YC,COEFFBL00,COEFFBA00,-1,-1,.FALSE.)
-                CALL INTERSEC(NDEGBA00,COEFFBA00,NDEGBL(1),COEFFBL(1,1),XC,XMIN,YMIN)
-                CALL INTERSEC(NDEGBA00,COEFFBA00,NDEGBL(NLINBL),COEFFBL(1,NLINBL),XC,XMAX,YMAX)
-                DO I=1,NXYMAX
-                  YP(I)=YMIN+REAL(I-1)/REAL(NXYMAX-1)*(YMAX-YMIN)
-                  XP(I)=FPOLY(NDEGBA00,COEFFBA00,YP(I))
-                END DO
-                CALL PGSCI(7)
-                CALL PGLINE(NXYMAX,XP,YP)
-                CALL PGSCI(1)
-                CALL REFINEBA(NDEGBA00,COEFFBA00,XP(NXYMAX/2),FMEAN_,FSIGMA_)
-                WRITE(*,100) 'Press left mouse button to add new line'
-                WRITE(*,101) ' to the pool of BA lines'
-                CALL RPGBAND(0,0,0.,0.,XC,YC,CH)
-                IF(CH.EQ.'A')THEN
-                  NLINBA=NLINBA+1
-                  NDEGBA(NLINBA)=NDEGBA00
-                  DO K=1,NDEGBA00+1
-                    COEFFBA(K,NLINBA)=COEFFBA00(K)
-                  END DO
-                  CALL SORTLINES
-                  WRITE(*,101) 'Last line has been added to the pool!'
-                  WRITE(*,100) '* New total number of BA lines: '
-                  WRITE(*,*) NLINBA
-                  WRITE(*,*)
-                ELSE
-                  CH='A'
-                END IF
+                WRITE(*,101) '...OK!'
+                CALL WHEREAMI(XC,YC,COEFFBL00,COEFFBA00,-1,-1,.TRUE.)
+                WRITE(CDUMMY,*) NYFINDAL
+                NYFINDAL=READILIM('Y grid looking for spectral lines',CDUMMY,1,NXYMAX/4)
+                WRITE(CDUMMY,*) NINLINE
+                NINLINE=READILIM('No. of peaks/line found',CDUMMY,1,NYFINDAL)
+                WRITE(CDUMMY,*) NWIDTH
+                NWIDTH=READILIM('No. of pixels to search for peaks (odd)',CDUMMY,3,NWIDTHMAX)
+!!!           CALL EXPLINE(XC,YC,COEFFBL00,COEFFBA00)
+                CALL EXPLINE(XC,COEFFBL00,COEFFBA00)
               END IF
-            END DO
-            CALL BUTTON(NB,'find lines 2',0)
-            CALL BUTTON(NB,'find lines 2',NCOLOR5)
+            ELSE
+              WRITE(CDUMMY,*) NWIDTH
+              NWIDTH=READILIM('No. of pixels to search for peaks (odd)',CDUMMY,3,NWIDTHMAX)
+              CH='A'
+              DO WHILE(CH.NE.'X')
+                WRITE(*,101) 'Press mouse in sky line...'
+                CALL PGSCI(5)
+                CALL RPGBAND(7,0,0.,0.,XC,YC,CH)
+                CALL PGSCI(1)
+                IF(CH.EQ.'X')THEN
+                  WRITE(*,101) '...operation canceled!'
+                ELSE
+                  CALL WHEREAMI(XC,YC,COEFFBL00,COEFFBA00,-1,-1,.FALSE.)
+                  CALL INTERSEC(NDEGBA00,COEFFBA00,NDEGBL(1),COEFFBL(1,1),XC,XMIN,YMIN)
+                  CALL INTERSEC(NDEGBA00,COEFFBA00,NDEGBL(NLINBL),COEFFBL(1,NLINBL),XC,XMAX,YMAX)
+                  DO I=1,NXYMAX
+                    YP(I)=YMIN+REAL(I-1)/REAL(NXYMAX-1)*(YMAX-YMIN)
+                    XP(I)=FPOLY(NDEGBA00,COEFFBA00,YP(I))
+                  END DO
+                  CALL PGSCI(7)
+                  CALL PGLINE(NXYMAX,XP,YP)
+                  CALL PGSCI(1)
+                  CALL REFINEBA(NDEGBA00,COEFFBA00,XP(NXYMAX/2),FMEAN_,FSIGMA_)
+                  WRITE(*,100) 'Press left mouse button to add new line'
+                  WRITE(*,101) ' to the pool of BA lines'
+                  CALL RPGBAND(0,0,0.,0.,XC,YC,CH)
+                  IF(CH.EQ.'A')THEN
+                    NLINBA=NLINBA+1
+                    NDEGBA(NLINBA)=NDEGBA00
+                    DO K=1,NDEGBA00+1
+                      COEFFBA(K,NLINBA)=COEFFBA00(K)
+                    END DO
+                    CALL SORTLINES
+                    WRITE(*,101) 'Last line has been added to the pool!'
+                    WRITE(*,100) '* New total number of BA lines: '
+                    WRITE(*,*) NLINBA
+                    WRITE(*,*)
+                  ELSE
+                    CH='A'
+                  END IF
+                END IF
+              END DO
+            END IF
+            CALL BUTTON(NB,'find lines',0)
+            CALL BUTTON(NB,'find lines',NCOLOR5)
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.15)THEN
             IF(MODECUT.EQ.1)THEN
