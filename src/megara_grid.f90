@@ -25,7 +25,7 @@
 ! -----
 ! Only the displayed fibres (IFIBFLAG.NE.0, i.e. no sky fibres) are
 ! considered. The pixel centres are at multiples of S from the centre of
-! the reference fibre 614 (the central fibre of the LCB, as in megaradrp),
+! the reference fibre 614 (lower-left corner of the LCB, as in megaradrp),
 ! or of the first displayed fibre if fibre 614 is not displayed. With R
 ! (centre to the corners) and H (centre to the flat sides) the size of the
 ! hexagons (see MEGARA_PLOT), and positions relative to the reference

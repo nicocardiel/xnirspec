@@ -118,10 +118,12 @@ lusolv.f90 \
 lusolvd.f90 \
 mapping.f90 \
 maxdimb9.f90 \
+megara_askpix.f90 \
 megara_fibers.f90 \
 megara_grid.f90 \
 megara_plot.f90 \
 megara_raster.f90 \
+megara_weights.f90 \
 mideoff.f90 \
 mideoffset.f90 \
 operbox9.f90 \
@@ -173,6 +175,7 @@ rss_slice.f90 \
 rsscube_status.f90 \
 sescrcube.f90 \
 sescrfits.f90 \
+sescrmegcube.f90 \
 sescrredu.f90 \
 sextractor.f90 \
 sfitpol.f90 \

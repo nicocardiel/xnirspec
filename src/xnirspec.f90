@@ -166,6 +166,8 @@
         CHARACTER*1 CSAVE_                 !format chosen for the current save
         CHARACTER*1 CSAVE3D       !save an RSS image as 2D image (2) or cube (3)
         INTEGER IRSSCUBE                 !RSSCUBE_STATUS of the buffer to save
+        LOGICAL LMEGCUBE      !save a MEGARA RSS image as a resampled cube (2)
+        LOGICAL IFU_AVAILABLE
         CHARACTER*1 CSURE                      !confirmation for end of program
         CHARACTER*1 CREFINE                      !refine BA or BL line location
         CHARACTER*1 CUPDATE                              !update BA or BL lines
@@ -228,8 +230,8 @@
         INTEGER IFIBCUR                   !MEGARA fibre under the cursor
         LOGICAL LCUTNEWBUFF      !upper-left plot redrawn for the new buffer
         INTEGER NBIFUOUT          !buffer where the IFU image is stored (3)
-        REAL PIXSIZEIFU           !pixel size of the stored MEGARA IFU image (3)
-        LOGICAL LFLUXIFU          !flux-conserving MEGARA IFU image (3)
+        REAL PIXSIZEIFU      !pixel size of the resampled MEGARA image (2, 3)
+        LOGICAL LFLUXIFU     !flux-conserving resampled MEGARA image (2, 3)
         LOGICAL LFITCUT                  !.TRUE. if PCUTGAUSS fitted the cut
         LOGICAL LSAVEDCUT                  !.TRUE. if PSAVECUT saved the cut
         REAL X0FITCUT,SIGMAFITCUT,AMPFITCUT     !gaussian fitted by PCUTGAUSS
@@ -1371,7 +1373,24 @@
 ! RSSCUBE_STATUS), as a 3D cube (SESCRCUBE; slices in IFU order)
             IRSSCUBE=RSSCUBE_STATUS(NCBUFF)
             CSAVE3D='2'
-            IF(IRSSCUBE.GT.0)THEN
+! MEGARA LCB RSS image: as the 2D image of the buffer (any format), or
+! as a 3D cube with the hexagons resampled onto square pixels at each
+! wavelength (SESCRMEGCUBE; only FITS format without header template)
+            LMEGCUBE=.FALSE.
+            IF(LMEGARA(NCBUFF).AND.IFU_AVAILABLE(NCBUFF))THEN
+              WRITE(*,101) '* This buffer contains a MEGARA LCB RSS image'
+              C255=READC('Save [2]D RSS image or [3]D cube (hexagons '// &
+               'resampled onto square pixels) (2/3)','2','23')
+              CSAVE3D=C255(1:1)
+              IF(CSAVE3D.EQ.'3')THEN
+                LMEGCUBE=.TRUE.
+                CALL MEGARA_ASKPIX(NCBUFF,PIXSIZEIFU,LFLUXIFU)
+                CSAVE_='f'
+              END IF
+            END IF
+            IF(LMEGCUBE)THEN
+              CONTINUE
+            ELSEIF(IRSSCUBE.GT.0)THEN
               IF(LSLCID(NCBUFF))THEN
                 WRITE(*,101) '* This buffer contains a FRIDA RSS image '// &
                  '(slices stacked in the order given by the SLCIDnn '// &
@@ -1460,7 +1479,10 @@
               END IF
               IF(.NOT.LOGFILERR)THEN               !the file name is not 'none'
                 WRITE(*,101) 'Writting file...'
-                IF((CSAVE_.EQ.'f').AND.(CSAVE3D.EQ.'3'))THEN
+                IF(LMEGCUBE)THEN
+                  CALL SESCRMEGCUBE(OUTFILE,NCBUFF,NCBUFF,PIXSIZEIFU,LFLUXIFU, &
+                   (NCBUFF.GT.NMAXBUFF/2),LOK)
+                ELSEIF((CSAVE_.EQ.'f').AND.(CSAVE3D.EQ.'3'))THEN
                   CALL SESCRCUBE(OUTFILE,NCBUFF,.FALSE.,LOK)
                 ELSEIF(CSAVE_.EQ.'f')THEN
                   CALL SESCRFITS(OUTFILE,NCBUFF,'none')
@@ -1494,7 +1516,21 @@
                     END IF
                   END DO
                   WRITE(*,100) 'Writting file...'
-                  IF((CSAVE_.EQ.'f').AND.(CSAVE3D.EQ.'3'))THEN
+                  IF(LMEGCUBE)THEN
+! the error cube uses the fibre geometry and the wavelength calibration of
+! the data buffer
+                    IF((NAXIS(1,NCBUFF+NMAXBUFF/2).EQ.NAXIS(1,NCBUFF)).AND. &
+                     (NAXIS(2,NCBUFF+NMAXBUFF/2).EQ.NAXIS(2,NCBUFF)))THEN
+                      WRITE(*,*)
+                      CALL SESCRMEGCUBE(ERRFILE,NCBUFF+NMAXBUFF/2,NCBUFF, &
+                       PIXSIZEIFU,LFLUXIFU,.TRUE.,LOK)
+                    ELSE
+                      WRITE(*,*)
+                      WRITE(*,101) 'WARNING: the error frame does not have '// &
+                       'the dimensions of the data (saving it as a 2D image)'
+                      CALL SESCRFITS(ERRFILE,NCBUFF+NMAXBUFF/2,'none')
+                    END IF
+                  ELSEIF((CSAVE_.EQ.'f').AND.(CSAVE3D.EQ.'3'))THEN
 ! the error frame is saved as a cube only if it can also be rebuilt
                     IF(RSSCUBE_STATUS(NCBUFF+NMAXBUFF/2).EQ.2)THEN
                       CALL SESCRCUBE(ERRFILE,NCBUFF+NMAXBUFF/2,.TRUE.,LOK)
@@ -1533,30 +1569,13 @@
                 IF(C255(1:1).EQ.'n') NBIFUOUT=0
               END IF
             END IF
-! MEGARA (hexagons resampled onto square pixels): pixel size (default
-! 0.3 arcsec, the default of convert_rss_cube in megaradrp; in other
-! units, the same fraction of the fibre spacing, 0.537 arcsec) and type
-! of values
+! MEGARA (hexagons resampled onto square pixels): pixel size and type of
+! values
             PIXSIZEIFU=0.0
             LFLUXIFU=.TRUE.
             IF(NBIFUOUT.GT.0)THEN
               IF(LMEGARA(IFUBUFF))THEN
-                IF(TRIM(CFIBUNIT(IFUBUFF)).EQ.'arcsec')THEN
-                  CDUMMY='0.3'
-                ELSE
-                  WRITE(CDUMMY,'(G12.5)') 0.3/0.537*HEXSIZE(IFUBUFF)
-                  CDUMMY=ADJUSTL(CDUMMY)
-                END IF
-                DO WHILE(.NOT.(PIXSIZEIFU.GT.0.0))
-                  PIXSIZEIFU=READF('Pixel size ('// &
-                   TRIM(CFIBUNIT(IFUBUFF))//')',TRIM(CDUMMY))
-                  IF(.NOT.(PIXSIZEIFU.GT.0.0))THEN
-                    WRITE(*,101) 'ERROR: the pixel size must be positive'
-                  END IF
-                END DO
-                C255=READC('Pixel values: [f]lux (conserved) or '// &
-                 '[s]urface brightness (f/s)','f','fs')
-                LFLUXIFU=(C255(1:1).EQ.'f')
+                CALL MEGARA_ASKPIX(IFUBUFF,PIXSIZEIFU,LFLUXIFU)
               END IF
             END IF
             IF(NBIFUOUT.GT.0)THEN

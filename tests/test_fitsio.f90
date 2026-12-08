@@ -18,6 +18,8 @@
 ! files written by WRITE_MEGARA (primary image NXMEG x NY with INSTRUME,
 ! and a FIBERS extension with the fibre keywords) are read with the
 ! extension given in the name ("[0]"), so that no question is asked.
+! The MEGARA image is also saved as a cube with the hexagons resampled
+! onto square pixels (SESCRMEGCUBE), which is read back with CFITSIO.
 !
 ! FRIDA RSS images stored as 2D images (FRIDA_RSS, called by SLEEFITS):
 ! synthetic files written by WRITE_FRIDA (image NXFRI x NY with INSTRUME,
@@ -60,6 +62,18 @@
         REAL PSMEG                     !plate scale (arcsec/mm, PSCALE)
         PARAMETER (PSMEG=2.0)
         REAL XEXP,YEXP
+        CHARACTER*(*) FILE_MCUBE
+        PARAMETER (FILE_MCUBE='tmp_fitsio_megcube.fits')
+        REAL PIXMC                       !pixel size of the MEGARA cube
+        PARAMETER (PIXMC=0.6)
+        LOGICAL LOKMC,ANYF
+        INTEGER NXG,NYG,NFOUND,NOK,BLOCKSIZE
+        INTEGER NAX3(3)
+        REAL X0G,Y0G,RKEY
+        REAL SYM(NYMAX)
+        CHARACTER*72 CCOM
+        CHARACTER*20 CKEY
+        REAL, ALLOCATABLE :: FCUBE(:,:,:),FM(:,:)
         CHARACTER*(*) FILE_FRI
         PARAMETER (FILE_FRI='tmp_fitsio_frida.fits')
         INTEGER NXFRI
@@ -326,6 +340,89 @@
          COUNT(IFIBFLAG(:,11).EQ.0),7)
         CALL CHECK_REAL('MEGARA: HEXSIZE (sky fibres excluded, arcsec)', &
          HEXSIZE(11),PSMEG*DMEG,1.E-4,0.0)
+! SESCRMEGCUBE: cube from the MEGARA image of buffer 11 (values 100*K+I in
+! column K and row I), with a wavelength calibration; plane K must be
+! MEGARA_RASTER of column K
+        DO I=1,NFIBMEGARA
+          DO K=1,NXMEG
+            IMAGEN(K,I,11)=100.0*REAL(K)+REAL(I)
+          END DO
+        END DO
+        LWAVECAL(11)=.TRUE.
+        CRPIX1(11)=2.0
+        CRVAL1(11)=6000.0
+        CDELT1(11)=0.5
+        CTYPE1(11)='AWAV'
+        CUNIT1(11)='Angstrom'
+        CALL DELETE_FILE(FILE_MCUBE)
+        CALL SESCRMEGCUBE(FILE_MCUBE,11,11,PIXMC,.TRUE.,.FALSE.,LOKMC)
+        CALL CHECK_TRUE('SESCRMEGCUBE: written',LOKMC)
+        CALL MEGARA_GRID(11,PIXMC,NXG,NYG,X0G,Y0G)
+        ALLOCATE(FCUBE(NXG,NYG,NXMEG),FM(NXG,NYG))
+        ISTATUS=0
+        CALL FTOPEN(IUNIT,FILE_MCUBE,0,BLOCKSIZE,ISTATUS)
+        CALL FTGKNJ(IUNIT,'NAXIS',1,3,NAX3,NFOUND,ISTATUS)
+        CALL CHECK_TRUE('SESCRMEGCUBE: dimensions',(NFOUND.EQ.3).AND. &
+         (NAX3(1).EQ.NXG).AND.(NAX3(2).EQ.NYG).AND.(NAX3(3).EQ.NXMEG))
+        CALL FTGPVE(IUNIT,1,1,NXG*NYG*NXMEG,0.0,FCUBE,ANYF,ISTATUS)
+        CALL FTGKYS(IUNIT,'CTYPE1',CKEY,CCOM,ISTATUS)
+        CALL CHECK_STR('SESCRMEGCUBE: CTYPE1',CKEY,'XOFFSET')
+        CALL FTGKYS(IUNIT,'CUNIT2',CKEY,CCOM,ISTATUS)
+        CALL CHECK_STR('SESCRMEGCUBE: CUNIT2',CKEY,'arcsec')
+        CALL FTGKYE(IUNIT,'CRPIX1',RKEY,CCOM,ISTATUS)
+        CALL CHECK_REAL('SESCRMEGCUBE: CRPIX1',RKEY,1.0-X0G/PIXMC,1.E-6,1.E-6)
+        CALL FTGKYE(IUNIT,'CRPIX2',RKEY,CCOM,ISTATUS)
+        CALL CHECK_REAL('SESCRMEGCUBE: CRPIX2',RKEY,1.0-Y0G/PIXMC,1.E-6,1.E-6)
+        CALL FTGKYE(IUNIT,'CDELT1',RKEY,CCOM,ISTATUS)
+        CALL CHECK_REAL('SESCRMEGCUBE: CDELT1',RKEY,PIXMC,1.E-6,0.0)
+        CALL FTGKYS(IUNIT,'CTYPE3',CKEY,CCOM,ISTATUS)
+        CALL CHECK_STR('SESCRMEGCUBE: CTYPE3',CKEY,'AWAV')
+        CALL FTGKYS(IUNIT,'CUNIT3',CKEY,CCOM,ISTATUS)
+        CALL CHECK_STR('SESCRMEGCUBE: CUNIT3',CKEY,'Angstrom')
+        CALL FTGKYE(IUNIT,'CRPIX3',RKEY,CCOM,ISTATUS)
+        CALL CHECK_REAL('SESCRMEGCUBE: CRPIX3',RKEY,2.0,0.0,0.0)
+        CALL FTGKYE(IUNIT,'CRVAL3',RKEY,CCOM,ISTATUS)
+        CALL CHECK_REAL('SESCRMEGCUBE: CRVAL3',RKEY,6000.0,0.0,0.0)
+        CALL FTGKYE(IUNIT,'CDELT3',RKEY,CCOM,ISTATUS)
+        CALL CHECK_REAL('SESCRMEGCUBE: CDELT3',RKEY,0.5,0.0,0.0)
+        CALL FTCLOS(IUNIT,ISTATUS)
+        CALL CHECK_INT('SESCRMEGCUBE: CFITSIO status reading the cube', &
+         ISTATUS,0)
+        NOK=0
+        DO K=1,NXMEG
+          SYM(1:NFIBMEGARA)=IMAGEN(K,1:NFIBMEGARA,11)
+          CALL MEGARA_RASTER(11,SYM,PIXMC,.TRUE.,.FALSE.,NXG,NYG,X0G,Y0G,FM)
+          IF(ALL(ABS(FCUBE(:,:,K)-FM).LE.1.E-6*ABS(FM))) NOK=NOK+1
+        END DO
+        CALL CHECK_INT('SESCRMEGCUBE: planes = MEGARA_RASTER',NOK,NXMEG)
+        CALL CHECK_REAL('SESCRMEGCUBE: flux of the last plane', &
+         SUM(FCUBE(:,:,NXMEG)),SUM(SYM(1:NFIBMEGARA), &
+         MASK=(IFIBFLAG(:,11).NE.0)),1.E-5,0.0)
+! error cube: errors 2 in buffer 12 (no fibre geometry), geometry and
+! wavelength calibration of buffer 11, contributions in quadrature
+        NAXIS(:,12)=NAXIS(:,11)
+        IMAGEN(1:NXMEG,1:NFIBMEGARA,12)=2.0
+        CALL DELETE_FILE(FILE_MCUBE)
+        CALL SESCRMEGCUBE(FILE_MCUBE,12,11,PIXMC,.FALSE.,.TRUE.,LOKMC)
+        CALL CHECK_TRUE('SESCRMEGCUBE errors: written',LOKMC)
+        CALL FTOPEN(IUNIT,FILE_MCUBE,0,BLOCKSIZE,ISTATUS)
+        CALL FTGPVE(IUNIT,1,1,NXG*NYG*NXMEG,0.0,FCUBE,ANYF,ISTATUS)
+        CALL FTCLOS(IUNIT,ISTATUS)
+        SYM=2.0
+        CALL MEGARA_RASTER(11,SYM,PIXMC,.FALSE.,.TRUE.,NXG,NYG,X0G,Y0G,FM)
+        CALL CHECK_TRUE('SESCRMEGCUBE errors: planes in quadrature', &
+         ALL(ABS(FCUBE(:,:,1)-FM).LE.1.E-6*FM).AND. &
+         ALL(ABS(FCUBE(:,:,NXMEG)-FM).LE.1.E-6*FM))
+! not written: no MEGARA geometry, pixel size 0
+        CALL DELETE_FILE(FILE_MCUBE)
+        CALL SESCRMEGCUBE(FILE_MCUBE,11,12,PIXMC,.TRUE.,.FALSE.,LOKMC)
+        CALL CHECK_TRUE('SESCRMEGCUBE: not without MEGARA geometry', &
+         .NOT.LOKMC)
+        CALL SESCRMEGCUBE(FILE_MCUBE,11,11,0.0,.TRUE.,.FALSE.,LOKMC)
+        CALL CHECK_TRUE('SESCRMEGCUBE: not with pixel size 0',.NOT.LOKMC)
+        DEALLOCATE(FCUBE,FM)
+        NAXIS(:,12)=0
+        LWAVECAL(11)=.FALSE.
 ! FUNIT='mm' without PSCALE: positions kept in mm
         CALL WRITE_MEGARA('MEGARA',NFIBMEGARA,.TRUE.,.FALSE.,0.0)
         CALL SLEEFITS(FILE_MEG//'[0]',.FALSE.,0,11,.FALSE.,0)
@@ -433,6 +530,7 @@
 !------------------------------------------------------------------------------
         CALL DELETE_FILE(FILE_FRI)
         CALL DELETE_FILE(FILE_MEG)
+        CALL DELETE_FILE(FILE_MCUBE)
         CALL DELETE_FILE(FILE_RT)
         CALL DELETE_FILE(FILE_NULL)
         CALL DELETE_FILE(FILE_I16)
