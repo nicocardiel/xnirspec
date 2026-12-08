@@ -17,6 +17,9 @@ This software is distributed under GPL, either version 3 of the License, or
 Maintainer: Nicolás Cardiel, cardiel@ucm.es  
 Webpage (source): https://github.com/nicocardiel/xnirspec
 
+The changes introduced in each version are listed in
+[CHANGELOG.md](CHANGELOG.md).
+
 ## Requirements
 
 - A Fortran compiler (e.g. `gfortran`) and a C compiler.

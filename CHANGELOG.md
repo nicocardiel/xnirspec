@@ -5,6 +5,8 @@ The git history has the details of every change.
 
 ## Unreleased
 
+## 7.0 (2026-12-08)
+
 - IFU reconstruction of FRIDA RSS images: 2D images with `INSTRUME='FRIDA'`
   and the keywords `SLCID01` to `SLCID30` are handled as RSS images, with
   the slice IDs written on the right of the image; the IFU image and the
@@ -35,6 +37,7 @@ The git history has the details of every change.
   are normalised by their peak value before the fit, so that the result
   does not depend on the units of the image (the fit failed for values of
   ~1e-5).
+- New file CHANGELOG.md with the changes of each version.
 
 ## 6.9 (2026-12-07)
 
