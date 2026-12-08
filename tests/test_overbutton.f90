@@ -7,7 +7,8 @@
 ! reconstruction) only when the current buffer contains an RSS image for
 ! which IFU_AVAILABLE is .TRUE.; buttons 41-44 (limits of the 1D cuts) when
 ! at least one buffer is defined. While the IFU image is displayed
-! (LIFUSHOWN), buttons 41-44, 51, 53 and 54 are disabled.
+! (LIFUSHOWN), buttons 41-44, 51, 53 and 54 are disabled, and button 3
+! (store the IFU image in a buffer) is active, except for MEGARA images.
 ! Buttons are used in text mode without plotting them, so no graphic device
 ! is needed.
 !------------------------------------------------------------------------------
@@ -16,6 +17,7 @@
         IMPLICIT NONE
         INCLUDE 'dimensions.inc'
         INCLUDE 'button.inc'
+        INCLUDE 'megara.inc'
 !
         INTEGER NCOLOR4
         PARAMETER (NCOLOR4=-5-1)                     !as in xnirspec.f90
@@ -64,6 +66,7 @@
         CALL CHECK_TRUE('no buffer defined: 54 disabled',.NOT.EXIST_BUTT(54))
         CALL CHECK_TRUE('no buffer defined: 52 disabled',.NOT.EXIST_BUTT(52))
         CALL CHECK_TRUE('no buffer defined: 41 disabled',.NOT.EXIST_BUTT(41))
+        CALL CHECK_TRUE('no IFU image: 3 disabled',.NOT.EXIST_BUTT(3))
 ! one buffer: disabled
         NAXIS(:,1)=(/5,4/)
         CALL OVERBUTTON(.FALSE.,NCOLOR4)
@@ -135,6 +138,15 @@
         CALL OVERBUTTON(.FALSE.,NCOLOR4)
         CALL CHECK_TRUE('IFU column 3: 57 active',EXIST_BUTT(57))
         CALL CHECK_TRUE('IFU column 3: 58 active',EXIST_BUTT(58))
+        CALL CHECK_TRUE('IFU displayed: 3 active',EXIST_BUTT(3))
+! IFU image of a MEGARA image (hexagons): 3 disabled
+        LMEGARA(1)=.TRUE.
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('MEGARA IFU displayed: 3 disabled', &
+         .NOT.EXIST_BUTT(3))
+        LMEGARA(1)=.FALSE.
+        CALL OVERBUTTON(.FALSE.,NCOLOR4)
+        CALL CHECK_TRUE('IFU displayed again: 3 active',EXIST_BUTT(3))
         IFUJ1=1
         IFUJ2=1
         CALL OVERBUTTON(.FALSE.,NCOLOR4)
@@ -152,6 +164,7 @@
         CALL CHECK_TRUE('1D cut again: 51 active',EXIST_BUTT(51))
         CALL CHECK_TRUE('1D cut again: 57 disabled',.NOT.EXIST_BUTT(57))
         CALL CHECK_TRUE('1D cut again: 58 disabled',.NOT.EXIST_BUTT(58))
+        CALL CHECK_TRUE('1D cut again: 3 disabled',.NOT.EXIST_BUTT(3))
 ! 1D cut of buffer #1 (5 x 4 pixels) recorded by PCUTPLOT: cut along X of
 ! row 2 (both arrows), of row 4 (only 57, down), cut along Y of all the
 ! columns (none)

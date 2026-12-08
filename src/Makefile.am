@@ -102,11 +102,14 @@ ifbutton.f90 \
 ifu_available.f90 \
 ifu_canshift.f90 \
 ifu_hide.f90 \
+ifu_tobuff.f90 \
 ifucursor.f90 \
 ifuimage.f90 \
+ifumap.f90 \
 intersec.f90 \
 leecolumn.f90 \
 leeonefile.f90 \
+listbuffers.f90 \
 lrombo.f90 \
 ludcmp.f90 \
 ludcmpd.f90 \
@@ -210,6 +213,7 @@ x2arc.f90 \
 xcut.f90 \
 xextract.f90 \
 ycut.f90 \
+ycuterr.f90 \
 zoomhistog.f90 \
 zscale.f90
 

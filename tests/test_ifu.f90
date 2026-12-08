@@ -1,7 +1,8 @@
 !------------------------------------------------------------------------------
 ! Unit tests for the IFU reconstruction of RSS images: IFU_AVAILABLE,
 ! IFUIMAGE (also for RSS images with slice IDs, COMMON BLKSLCID, and
-! RSS_SLICE), PLOTIFU (with the PGPLOT /NULL device), IFU_HIDE (through
+! RSS_SLICE), the storage of the displayed IFU image in a buffer
+! (IFU_TOBUFF, with the errors computed by YCUTERR), PLOTIFU (with the PGPLOT /NULL device), IFU_HIDE (through
 ! SUBPLOT), the shift of the columns of the IFU image (SHIFTIFU and
 ! IFU_CANSHIFT, buttons 57 and 58), the conversion of a cursor
 ! position into IFU coordinates (IFUCURSOR), and the 1D cuts drawn by
@@ -34,9 +35,11 @@
         PROGRAM TEST_IFU
         USE TEST_UTILS
         USE Dynamic_Array_IMAGEN
+        USE Dynamic_Array_LNULL
         USE Dynamic_Arrays_XYPB
         IMPLICIT NONE
         INCLUDE 'interface_imagen.inc'
+        INCLUDE 'interface_lnull.inc'
         INCLUDE 'interface_xypb.inc'
         INCLUDE 'dimensions.inc'
         INCLUDE 'largest.inc'
@@ -51,6 +54,12 @@
         LOGICAL IFU_AVAILABLE,IFU_CANSHIFT
         INTEGER RSS_SLICE
         INTEGER IDS12(NC1)
+        LOGICAL LOKBUF
+        REAL SYE(NYMAX)
+        CHARACTER*255 INFILE(NMAXBUFF)
+        INTEGER NFRAMES(NMAXBUFF)
+        COMMON/BLKINFILE/INFILE
+        COMMON/BLKNFRAMES/NFRAMES
         DATA IDS12/3,1,4,2/
         INTEGER JA,JB
         LOGICAL LIN,LDONE
@@ -105,6 +114,7 @@
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
 !------------------------------------------------------------------------------
         CALL Initialize_Dynamic_Array_IMAGEN
+        CALL Initialize_Dynamic_Array_LNULL
         CALL Initialize_Dynamic_Arrays_XYPB
         ALLOCATE(XPC(NXYMAX*NOVERSAMPMAX),YPC(NXYMAX*NOVERSAMPMAX))
         LCUTSHOWN=.FALSE.
@@ -667,9 +677,100 @@
         LCUTSHOWN=.FALSE.
         NX1=1
         NX2=NC3
+!------------------------------------------------------------------------------
+! YCUTERR: error of the mean of the columns 1 to 3 of buffer #7 with
+! E(J,I)=J: SQRT(1+4+9)/3 in every row
+        NAXIS(:,7)=(/NC3,NYRSS/)
+        DO I=1,NYRSS
+          DO K=1,NC3
+            IMAGEN(K,I,7)=REAL(K)
+          END DO
+        END DO
+        CALL YCUTERR(7,3,1,SYE)
+        CALL CHECK_TRUE('YCUTERR columns 3-1', &
+         ALL(ABS(SYE(1:NYRSS)-SQRT(14.0)/3.0).LE.1.E-6))
+!------------------------------------------------------------------------------
+! IFU_TOBUFF: IFU image of #1 (columns 2 to 4), whose error buffer err #1
+! (#7) has constant errors 2: stored in #5, errors 2*SQRT(3)/3 in err #5
+        IMAGEN(1:NC3,1:NYRSS,7)=2.0
+        LIFUSHOWN=.TRUE.
+        IFUBUFF=1
+        IFUJ1=4
+        IFUJ2=2
+        INFILE(1)='cube.fits'
+        NAXIS(:,5)=(/NC3,NYRSS/)
+        NSLICEPIX(5)=NC2
+        NFRAMES(5)=9
+        CALL IFU_TOBUFF(5,LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF #1 -> #5: done',LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF: dimensions of the cube', &
+         (NAXIS(1,5).EQ.NC1).AND.(NAXIS(2,5).EQ.NC2))
+        DO I=1,NC2
+          DO J=1,NC1
+            FEXP(J,I)=SUM(CUBE(J,I,2:4))/3.0
+          END DO
+        END DO
+        CALL CHECK_TRUE('IFU_TOBUFF: values', &
+         ALL(ABS(IMAGEN(1:NC1,1:NC2,5)-FEXP).LE.1.E-4))
+        CALL CHECK_TRUE('IFU_TOBUFF: no null pixels', &
+         .NOT.ANY(LNULL(1:NC1,1:NC2,5)))
+        CALL CHECK_INT('IFU_TOBUFF: no slices',NSLICEPIX(5),0)
+        CALL CHECK_INT('IFU_TOBUFF: single frame',NFRAMES(5),1)
+        CALL CHECK_STR('IFU_TOBUFF: file name',INFILE(5), &
+         'IFU X=[2,4] of #1: cube.fits')
+        CALL CHECK_TRUE('IFU_TOBUFF: error buffer dimensions', &
+         (NAXIS(1,11).EQ.NC1).AND.(NAXIS(2,11).EQ.NC2))
+        CALL CHECK_TRUE('IFU_TOBUFF: errors of the mean', &
+         ALL(ABS(IMAGEN(1:NC1,1:NC2,11)-2.0*SQRT(3.0)/3.0).LE.1.E-6))
+        CALL CHECK_STR('IFU_TOBUFF: error file name',INFILE(11), &
+         'IFU X=[2,4] of #1: cube.fits (errors)')
+        CALL CHECK_TRUE('IFU_TOBUFF: source buffer unchanged', &
+         (NAXIS(1,1).EQ.NC3).AND.IFU_AVAILABLE(1))
+! without errors of the source buffer: err #5 undefined
+        NAXIS(:,7)=0
+        CALL IFU_TOBUFF(5,LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF without errors: done',LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF without errors: err #5 undefined', &
+         (NAXIS(1,11).EQ.0).AND.(NAXIS(2,11).EQ.0))
+        CALL CHECK_STR('IFU_TOBUFF without errors: err #5 name', &
+         INFILE(11),'[undefined]')
+! from #12 (slices ordered by their slice IDs): image in IFU order
+        IFUBUFF=12
+        CALL IFU_TOBUFF(4,LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF #12 (slice IDs) -> #4: done',LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF #12: values in IFU order', &
+         ALL(ABS(IMAGEN(1:NC1,1:NC2,4)-FEXP).LE.1.E-4))
+        CALL CHECK_TRUE('IFU_TOBUFF #12: no slice IDs in #4', &
+         .NOT.LSLCID(4))
+! not done: MEGARA image (#6), no IFU image displayed, invalid buffer
+        IFUBUFF=6
+        CALL IFU_TOBUFF(4,LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF MEGARA: not done',.NOT.LOKBUF)
+        IFUBUFF=1
+        LIFUSHOWN=.FALSE.
+        CALL IFU_TOBUFF(4,LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF without IFU image: not done', &
+         .NOT.LOKBUF)
+        LIFUSHOWN=.TRUE.
+        CALL IFU_TOBUFF(NMAXBUFF/2+1,LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF to an error buffer: not done', &
+         .NOT.LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF not done: #4 unchanged', &
+         ALL(ABS(IMAGEN(1:NC1,1:NC2,4)-FEXP).LE.1.E-4))
+! the source buffer itself: computed before being overwritten
+        CALL IFU_TOBUFF(1,LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF #1 -> #1: done',LOKBUF)
+        CALL CHECK_TRUE('IFU_TOBUFF #1 -> #1: values', &
+         ALL(ABS(IMAGEN(1:NC1,1:NC2,1)-FEXP).LE.1.E-4).AND. &
+         (NAXIS(1,1).EQ.NC1).AND.(NAXIS(2,1).EQ.NC2))
+        CALL CHECK_TRUE('IFU_TOBUFF #1 -> #1: no IFU available', &
+         .NOT.IFU_AVAILABLE(1))
+        LIFUSHOWN=.FALSE.
+!------------------------------------------------------------------------------
         CALL PGCLOS
 !
         CALL Deallocate_Array_IMAGEN
+        CALL Deallocate_Array_LNULL
         CALL Deallocate_Arrays_XYPB
         DEALLOCATE(XPC,YPC)
         CALL TEST_SUMMARY()

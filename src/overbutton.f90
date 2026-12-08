@@ -20,6 +20,11 @@
 !   see PCUT and PLOTIFU). It is always visible, but it is only active when
 !   the IFU reconstruction is available for the current buffer
 !   (IFU_AVAILABLE(NCBUFF)).
+! - Button 3 ("IFU -> buff") stores the displayed IFU image in a buffer
+!   (IFU_TOBUFF). It is always visible, but it is only active while the
+!   IFU image is displayed (LIFUSHOWN), except for MEGARA LCB RSS images
+!   (LMEGARA in the COMMON block BLKMEGARA), whose hexagons have no pixel
+!   grid.
 ! - Buttons 57 and 58 shift by its own width (SHIFTIFU) the range of
 !   columns of the displayed IFU image, or the range of rows (cut along X)
 !   or columns (cut along Y) of the displayed 1D cut. They are only active
@@ -57,6 +62,7 @@
         INTEGER NCOLOR
 !
         INCLUDE 'dimensions.inc'
+        INCLUDE 'megara.inc'
 !
         LOGICAL IFU_AVAILABLE,IFU_CANSHIFT,CUT_CANSHIFT
 !
@@ -67,6 +73,7 @@
         CHARACTER*10 CLABEL
         CHARACTER*11 CLIMITS(41:44)
         LOGICAL LACTIVE,LFITACTIVE,LIFUACTIVE,LLIMACTIVE
+        LOGICAL LTOBUFFACTIVE
         LOGICAL LLEFTACTIVE,LRIGHTACTIVE,LVERTICAL
         CHARACTER*12 CARROW57,CARROW58
         INTEGER ICUTAXIS,ICUTBUFF,ICUT1,ICUT2
@@ -87,6 +94,7 @@
         LOGICAL, SAVE :: LRIGHTACTIVE_OLD=.FALSE.
         LOGICAL, SAVE :: LVERTICAL_OLD=.FALSE.
         LOGICAL, SAVE :: LMANLIM_OLD=.FALSE.
+        LOGICAL, SAVE :: LTOBUFFACTIVE_OLD=.FALSE.
 !
         COMMON/BLKNAXIS/NAXIS
         COMMON/BLKLOVERCUTS/LOVERCUTS
@@ -107,6 +115,14 @@
          (.NOT.LIFUSHOWN))
         LLIMACTIVE=((NLOADED.GE.1).AND.(.NOT.LIFUSHOWN))
         LIFUACTIVE=IFU_AVAILABLE(NCBUFF)
+        LTOBUFFACTIVE=LIFUSHOWN
+        IF(LTOBUFFACTIVE)THEN
+          IF((IFUBUFF.GE.1).AND.(IFUBUFF.LE.NMAXBUFF))THEN
+            LTOBUFFACTIVE=(.NOT.LMEGARA(IFUBUFF))
+          ELSE
+            LTOBUFFACTIVE=.FALSE.
+          END IF
+        END IF
         LLEFTACTIVE=(IFU_CANSHIFT(-1).OR.CUT_CANSHIFT(-1))
         LRIGHTACTIVE=(IFU_CANSHIFT(1).OR.CUT_CANSHIFT(1))
 ! down/up arrows while a cut along X is displayed
@@ -121,7 +137,8 @@
          (LLEFTACTIVE.NEQV.LLEFTACTIVE_OLD).OR. &
          (LRIGHTACTIVE.NEQV.LRIGHTACTIVE_OLD).OR. &
          (LVERTICAL.NEQV.LVERTICAL_OLD).OR. &
-         (LMANLIM.NEQV.LMANLIM_OLD))THEN
+         (LMANLIM.NEQV.LMANLIM_OLD).OR. &
+         (LTOBUFFACTIVE.NEQV.LTOBUFFACTIVE_OLD))THEN
 ! button 51: overplot of cuts
           IF(LOVERCUTS)THEN
             CLABEL='over=TRUE'
@@ -159,6 +176,13 @@
             CALL BUTTON(52,TRIM(CLABEL),NCOLOR)
           ELSE
             CALL BUTTON(52,TRIM(CLABEL),3)                 !disabled button
+          END IF
+! button 3: store the displayed IFU image in a buffer
+          CALL BUTTON(3,'IFU -> buff',0)
+          IF(LTOBUFFACTIVE)THEN
+            CALL BUTTON(3,'IFU -> buff',NCOLOR)
+          ELSE
+            CALL BUTTON(3,'IFU -> buff',3)                 !disabled button
           END IF
 ! buttons 57 and 58: shift the IFU image or the 1D cut (arrows)
           IF(LVERTICAL)THEN
@@ -210,5 +234,6 @@
           LRIGHTACTIVE_OLD=LRIGHTACTIVE
           LVERTICAL_OLD=LVERTICAL
           LMANLIM_OLD=LMANLIM
+          LTOBUFFACTIVE_OLD=LTOBUFFACTIVE
         END IF
         END

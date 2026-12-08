@@ -225,6 +225,7 @@
         REAL XIFU,YIFU,SIGIFU           !IFU coordinates and signal (cursor)
         INTEGER IFIBCUR                   !MEGARA fibre under the cursor
         LOGICAL LCUTNEWBUFF      !upper-left plot redrawn for the new buffer
+        INTEGER NBIFUOUT          !buffer where the IFU image is stored (3)
         LOGICAL LFITCUT                  !.TRUE. if PCUTGAUSS fitted the cut
         LOGICAL LSAVEDCUT                  !.TRUE. if PSAVECUT saved the cut
         REAL X0FITCUT,SIGMAFITCUT,AMPFITCUT     !gaussian fitted by PCUTGAUSS
@@ -1506,6 +1507,41 @@
             CALL BUTTON(NB,'[s]ave',0)
             CALL BUTTON(NB,'[s]ave',NCOLOR1)
 !------------------------------------------------------------------------------
+          ELSEIF(NB.EQ.3)THEN
+! store the displayed IFU image in a buffer (see IFU_TOBUFF); the button
+! is only active while the IFU image is displayed (OVERBUTTON)
+            CALL BUTTON(NB,'IFU -> buff',5)
+            CALL LISTBUFFERS
+            NBIFUOUT=READILIM('Buffer to store the IFU image (0=none)', &
+             '0',0,NMAXBUFF/2)
+            IF(NBIFUOUT.GT.0)THEN
+              IF((NAXIS(1,NBIFUOUT).NE.0).AND.(NAXIS(2,NBIFUOUT).NE.0))THEN
+                WRITE(CDUMMY,'(A,I0,A)') 'Buffer #',NBIFUOUT, &
+                 ' is defined: overwrite (y/n)'
+                C255=READC(TRIM(CDUMMY),'n','yn')
+                IF(C255(1:1).EQ.'n') NBIFUOUT=0
+              END IF
+            END IF
+            IF(NBIFUOUT.GT.0)THEN
+              CALL IFU_TOBUFF(NBIFUOUT,LOK)
+              IF(LOK)THEN
+! the source buffer has been overwritten: the IFU image can no longer be
+! redrawn or shifted from it
+                IF(NBIFUOUT.EQ.IFUBUFF) CALL IFU_HIDE
+! the displayed image (data or errors) has been replaced: redraw it
+                IF((NCBUFF.EQ.NBIFUOUT).OR. &
+                 (NCBUFF.EQ.NBIFUOUT+NMAXBUFF/2))THEN
+                  NX1=1
+                  NX2=NAXIS(1,NCBUFF)
+                  NY1=1
+                  NY2=NAXIS(2,NCBUFF)
+                  LCUTMARK=.FALSE.
+                  CALL SUBLOOK(.FALSE.,NCBUFF,.FALSE.)
+                END IF
+              END IF
+            END IF
+            CALL BUTTON(NB,'IFU -> buff',0)
+!------------------------------------------------------------------------------
           ELSEIF(NB.EQ.4)THEN
             CALL BUTTON(NB,'[b]oundary',5)
             CALL BOUNDARY(LBOUNDARY)
@@ -2127,26 +2163,7 @@
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.21)THEN
             CALL BUTTON(NB,'[?]buffers',5)
-            DO K=1,NMAXBUFF
-              IF((NAXIS(1,K).NE.0).AND.(NAXIS(2,K).NE.0))THEN
-                IF(K.LE.NMAXBUFF/2)THEN
-                  WRITE(*,'(A4,I1,A13,$)') '  #[',K,'] <DEFINED>: '
-                ELSE
-                  WRITE(*,'(A5,I1,A12,$)') 'err #',K-NMAXBUFF/2,' <DEFINED>: '
-                END IF
-                L=TRUELEN(INFILE(K))
-                WRITE(*,100) INFILE(K)(1:L)
-                WRITE(CDUMMY,'(A1,I6,A1,I6,A1)') '[',NAXIS(1,K),',',NAXIS(2,K),']'
-                CALL RMBLANK(CDUMMY,CDUMMY,L)
-                WRITE(*,101) ' --> '//CDUMMY(1:L)
-              ELSE
-                IF(K.LE.NMAXBUFF/2)THEN
-                  WRITE(*,'(A4,I1,A13)') '  #[',K,'] <UNDEFINED>'
-                ELSE
-                  WRITE(*,'(A5,I1,A12)') 'err #',K-NMAXBUFF/2,' <UNDEFINED>'
-                END IF
-              END IF
-            END DO
+            CALL LISTBUFFERS
             CALL BUTTON(NB,'[?]buffers',0)
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.22)THEN
