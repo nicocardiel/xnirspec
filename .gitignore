@@ -32,6 +32,7 @@ tests/subimath_driver
 tests/hplot_driver
 tests/fitsext_driver
 tests/test_ifu
+tests/pcut_driver
 tests/tmp_*.fits
 
 Makefile

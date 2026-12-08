@@ -13,7 +13,8 @@ check_PROGRAMS = test_fpoly test_stats test_sort test_linalg test_spline \
                  test_strings test_fitsio test_overbutton test_cutgaussfit \
                  test_writecutfits test_gauss2dfit readc_file_driver \
                  fitsio_interactive_driver subimath_driver pcutgauss_driver \
-                 psavecut_driver hplot_driver fitsext_driver test_ifu
+                 psavecut_driver hplot_driver fitsext_driver test_ifu \
+                 pcut_driver
 
 LDADD = libtestutils.a $(top_builddir)/src/libxnirspec.a
 
@@ -39,13 +40,15 @@ subimath_driver_SOURCES = subimath_driver.f90
 pcutgauss_driver_SOURCES = pcutgauss_driver.f90
 psavecut_driver_SOURCES = psavecut_driver.f90
 hplot_driver_SOURCES = hplot_driver.f90
+pcut_driver_SOURCES = pcut_driver.f90
 readc_file_driver_SOURCES = readc_file_driver.f90
 
 TESTS = test_fpoly test_stats test_sort test_linalg test_spline \
         test_strings test_fitsio test_overbutton test_cutgaussfit \
         test_writecutfits test_gauss2dfit test_ifu test_readc_file.sh \
         test_fitsio_interactive.sh test_fitsext.sh test_cmdline.sh \
-        test_subimath.sh test_pcutgauss.sh test_psavecut.sh test_hplot.sh
+        test_subimath.sh test_pcutgauss.sh test_psavecut.sh test_hplot.sh \
+        test_pcut.sh
 
 TEST_EXTENSIONS = .sh
 SH_LOG_COMPILER = $(SHELL)
@@ -53,7 +56,7 @@ SH_LOG_COMPILER = $(SHELL)
 EXTRA_DIST = test_readc_file.sh test_fitsio_interactive.sh test_fitsext.sh \
              test_cmdline.sh \
              test_subimath.sh test_pcutgauss.sh test_psavecut.sh \
-             test_hplot.sh
+             test_hplot.sh test_pcut.sh
 
 # The tests use the module TEST_UTILS (test_utils.mod), which must be
 # compiled first (Automake does not track Fortran module dependencies)
@@ -64,7 +67,8 @@ test_cutgaussfit.$(OBJEXT) test_writecutfits.$(OBJEXT) \
 test_gauss2dfit.$(OBJEXT) \
 fitsio_interactive_driver.$(OBJEXT) subimath_driver.$(OBJEXT) \
 pcutgauss_driver.$(OBJEXT) psavecut_driver.$(OBJEXT) \
-hplot_driver.$(OBJEXT) fitsext_driver.$(OBJEXT) test_ifu.$(OBJEXT): libtestutils.a
+hplot_driver.$(OBJEXT) fitsext_driver.$(OBJEXT) test_ifu.$(OBJEXT) \
+pcut_driver.$(OBJEXT): libtestutils.a
 
 # temporary FITS files left by the tests if they are interrupted
 CLEANFILES = *.mod tmp_*.fits

@@ -93,7 +93,7 @@
         INTEGER NX1_,NX2_,NY1_,NY2_
         INTEGER IXC,IYC                     !current mouse location (in pixels)
         INTEGER NCOLOR1,NCOLOR2,NCOLOR3,NCOLOR4,NCOLOR5,NCOLOR6  !button colors
-        INTEGER MODECUT                          !1, 2, 3 = single, region, all
+        INTEGER MODECUT          !1, 2, 3, 4 = single, region, all, manual
         INTEGER K1,K2                              !summed region in X or Y cut
         INTEGER NSTACK                           !no. of points stored in stack
         INTEGER NDEG                                         !polynomial degree
@@ -584,9 +584,12 @@
         ELSEIF(MODECUT.EQ.2)THEN
           CALL BUTTON(15,'region',0)
           CALL BUTTON(15,'region',3)
-        ELSE
+        ELSEIF(MODECUT.EQ.3)THEN
           CALL BUTTON(15,'all',0)
           CALL BUTTON(15,'all',3)
+        ELSE
+          CALL BUTTON(15,'manual',0)
+          CALL BUTTON(15,'manual',3)
         END IF
         CALL BUTTON(16,'[x] cut',0)
         CALL BUTTON(16,'[x] cut',3)
@@ -1984,8 +1987,13 @@
               CALL BUTTON(NB,'all',0)
               CALL BUTTON(NB,'all',NCOLOR2)
               MODECUT=3
-            ELSE
+            ELSEIF(MODECUT.EQ.3)THEN
               CALL BUTTON(NB,'all',-1)
+              CALL BUTTON(NB,'manual',0)
+              CALL BUTTON(NB,'manual',NCOLOR2)
+              MODECUT=4
+            ELSE
+              CALL BUTTON(NB,'manual',-1)
               CALL BUTTON(NB,'single',0)
               CALL BUTTON(NB,'single',NCOLOR2)
               MODECUT=1

@@ -1,10 +1,14 @@
 ! CAXIS: indica si el corte se va a hacer en el eje X o en el eje Y
-! MODECUT: single, region, all
+! MODECUT: single (1), region (2), all (3), manual (4)
 ! K1,K2: (output) region sumada para hacer el corte
 ! XP,YP: corte calculado y dibujado
 ! The rows (CAXIS='X') or columns (CAXIS='Y') are selected with the cursor
-! within the displayed region, and the cut is computed and displayed by
-! PCUTPLOT. With CAXIS='Y', if the IFU button is TRUE (LIFU in the COMMON
+! within the displayed region (MODECUT=1, 2), all the rows or columns of
+! the displayed region are used (MODECUT=3), or the first and last rows
+! or columns are asked in the terminal (MODECUT=4: any rows or columns of
+! the image, not only those displayed; the defaults are the limits of the
+! displayed region, as with MODECUT=3). The cut is computed and displayed
+! by PCUTPLOT. With CAXIS='Y', if the IFU button is TRUE (LIFU in the COMMON
 ! block BLKIFU) and the IFU reconstruction is available for the current
 ! buffer (IFU_AVAILABLE), the IFU image of the selected columns is
 ! displayed (PLOTIFU) instead of the 1D cut (which is computed anyway and
@@ -33,6 +37,9 @@
         LOGICAL IFU_AVAILABLE
         INTEGER IFUBUFF,IFUJ1,IFUJ2
         LOGICAL LIFU,LIFUSHOWN
+        INTEGER READILIM
+        INTEGER L
+        CHARACTER*255 CDEF
 !
         COMMON/BLKNAXIS/NAXIS
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
@@ -69,6 +76,18 @@
             IY2=NINT(YC)
             IF(IY2.LT.NY1) IY2=NY1
             IF(IY2.GT.NY2) IY2=NY2
+            WRITE(*,100) 'Selecting Y='
+            WRITE(*,*) IY2
+          ELSEIF(MODECUT.EQ.4)THEN
+            WRITE(*,*)
+            WRITE(CDEF,*) NY1
+            CALL RMBLANK(CDEF,CDEF,L)
+            IY1=READILIM('First row (Y)',CDEF(1:L),1,NAXIS(2,NCBUFF))
+            WRITE(CDEF,*) MAX(IY1,NY2)
+            CALL RMBLANK(CDEF,CDEF,L)
+            IY2=READILIM('Last row (Y)',CDEF(1:L),IY1,NAXIS(2,NCBUFF))
+            WRITE(*,100) 'Selecting Y='
+            WRITE(*,*) IY1
             WRITE(*,100) 'Selecting Y='
             WRITE(*,*) IY2
           ELSE
@@ -108,6 +127,18 @@
             IX2=NINT(XC)
             IF(IX2.LT.NX1) IX2=NX1
             IF(IX2.GT.NX2) IX2=NX2
+            WRITE(*,100) 'Selecting X='
+            WRITE(*,*) IX2
+          ELSEIF(MODECUT.EQ.4)THEN
+            WRITE(*,*)
+            WRITE(CDEF,*) NX1
+            CALL RMBLANK(CDEF,CDEF,L)
+            IX1=READILIM('First column (X)',CDEF(1:L),1,NAXIS(1,NCBUFF))
+            WRITE(CDEF,*) MAX(IX1,NX2)
+            CALL RMBLANK(CDEF,CDEF,L)
+            IX2=READILIM('Last column (X)',CDEF(1:L),IX1,NAXIS(1,NCBUFF))
+            WRITE(*,100) 'Selecting X='
+            WRITE(*,*) IX1
             WRITE(*,100) 'Selecting X='
             WRITE(*,*) IX2
           ELSE

@@ -26,8 +26,10 @@
           CALL BUTTON(15,'single',NCOLOR2)
         ELSEIF(MODECUT.EQ.2)THEN
           CALL BUTTON(15,'region',NCOLOR2)
-        ELSE
+        ELSEIF(MODECUT.EQ.3)THEN
           CALL BUTTON(15,'all',NCOLOR2)
+        ELSE
+          CALL BUTTON(15,'manual',NCOLOR2)
         END IF
         CALL BUTTON(16,'[x] cut',NCOLOR2)
         CALL BUTTON(17,'[y] cut',NCOLOR2)
