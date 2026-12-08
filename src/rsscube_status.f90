@@ -2,8 +2,9 @@
 ! INTEGER FUNCTION RSSCUBE_STATUS(NBUFF)
 !
 ! Tell whether buffer NBUFF contains a 2D RSS image obtained from a 3D cube
-! (see SLEEFITS) and, in that case, whether the original cube can be
-! rebuilt from it (see SESCRCUBE).
+! (see SLEEFITS) or a FRIDA RSS image read as a 2D image (see FRIDA_RSS)
+! and, in that case, whether the cube can be built from it (see SESCRCUBE;
+! for FRIDA RSS images, with the slices in IFU order).
 !
 ! Parameters
 ! ----------
@@ -15,7 +16,7 @@
 ! RSSCUBE_STATUS : INTEGER
 !     0 if the buffer does not contain an RSS image (no slices, NSLICEPIX=0
 !     in the COMMON block BLKSLICES); 1 if it contains an RSS image but the
-!     cube cannot be rebuilt; 2 if the cube can be rebuilt.
+!     cube cannot be built; 2 if the cube can be built.
 !
 ! Notes
 ! -----

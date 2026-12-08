@@ -24,6 +24,7 @@
         INCLUDE 'dimensions.inc'
         INCLUDE 'largest.inc'
         INCLUDE 'megara.inc'
+        INCLUDE 'frida.inc'
         INCLUDE 'version.inc'
 !
         INTEGER NMAPMAX
@@ -1364,14 +1365,21 @@
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.2)THEN
             CALL BUTTON(NB,'[s]ave',5)
-! RSS image obtained from a 3D cube: only FITS format without header
-! template, as the 2D image of the buffer or, if the original cube can be
-! rebuilt (see RSSCUBE_STATUS), as a 3D cube (SESCRCUBE)
+! RSS image obtained from a 3D cube, or FRIDA RSS image read as a 2D
+! image (slice IDs, LSLCID): only FITS format without header template, as
+! the 2D image of the buffer or, if the cube can be built (see
+! RSSCUBE_STATUS), as a 3D cube (SESCRCUBE; slices in IFU order)
             IRSSCUBE=RSSCUBE_STATUS(NCBUFF)
             CSAVE3D='2'
             IF(IRSSCUBE.GT.0)THEN
-              WRITE(*,101) '* This buffer contains an RSS image obtained '// &
-               'from a 3D cube:'
+              IF(LSLCID(NCBUFF))THEN
+                WRITE(*,101) '* This buffer contains a FRIDA RSS image '// &
+                 '(slices stacked in the order given by the SLCIDnn '// &
+                 'keywords):'
+              ELSE
+                WRITE(*,101) '* This buffer contains an RSS image '// &
+                 'obtained from a 3D cube:'
+              END IF
               WRITE(*,101) '  only FITS format without header template '// &
                'is available'
               C255=READC('[f]its format (f/x)','f','fx')
@@ -1383,7 +1391,7 @@
                 ELSE
                   WRITE(*,101) 'WARNING: the RSS image has been cropped, '// &
                    'shifted or reversed since it was read:'
-                  WRITE(*,101) 'the original 3D cube cannot be rebuilt '// &
+                  WRITE(*,101) 'the 3D cube cannot be built '// &
                    '(the 2D image will be saved)'
                 END IF
               END IF
@@ -1492,7 +1500,7 @@
                       CALL SESCRCUBE(ERRFILE,NCBUFF+NMAXBUFF/2,.TRUE.,LOK)
                     ELSE
                       WRITE(*,*)
-                      WRITE(*,101) 'WARNING: the 3D cube cannot be rebuilt '// &
+                      WRITE(*,101) 'WARNING: the 3D cube cannot be built '// &
                        'from the error frame (saving it as a 2D image)'
                       CALL SESCRFITS(ERRFILE,NCBUFF+NMAXBUFF/2,'none')
                     END IF
