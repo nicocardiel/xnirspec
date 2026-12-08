@@ -36,6 +36,10 @@ sudo make install
   `./configure`.
 - The version string comes from `AC_INIT` in `configure.ac` (via
   `src/version.inc`); bump it there, not in the Fortran source.
+- `CHANGELOG.md` lists the user-visible changes of each version. Add each
+  such change to its "Unreleased" section in the same commit that
+  introduces it; when bumping the version, rename that section to the new
+  version and date (and start a new empty "Unreleased" section).
 - All routines except the main program are compiled into the convenience
   library `src/libxnirspec.a` (not installed), linked by `xnirspec` and by the
   tests. New source files must be added to `libxnirspec_a_SOURCES` in

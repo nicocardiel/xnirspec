@@ -2,4 +2,4 @@
 
 SUBDIRS = src tests
 
-EXTRA_DIST = autogen.sh
+EXTRA_DIST = autogen.sh CHANGELOG.md
