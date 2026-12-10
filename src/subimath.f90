@@ -45,12 +45,12 @@
 !delete REAL PIXEL(NXYMAX*NXYMAX) !OJO: para no consumir mas memoria, esta
 !                                 !     variable utiliza el mismo common que
 !                                 !     la variable IMAGEN_
-        REAL XCUT(NXMAX),YCUT(NYMAX)
-        REAL XCUT_ERR(NXMAX),YCUT_ERR(NYMAX)
+        REAL, SAVE :: XCUT(NXMAX),YCUT(NYMAX)
+        REAL, SAVE :: XCUT_ERR(NXMAX),YCUT_ERR(NYMAX)
         REAL XC,YC
         REAL FCTE,FCTE_ERR,FZERO,FZERO_ERR
         REAL FSIGMA,TSIGMA
-        REAL XF(NXMAX),YF(NYMAX)
+        REAL, SAVE :: XF(NXMAX),YF(NYMAX)
         REAL COEF(20),CHISQR
         REAL COEFDER(20),COEFDER2(20)
         REAL FACTOR,SUMFACTOR
@@ -72,8 +72,8 @@
         LOGICAL LDEFBUFF(NMAXBUFF)
         LOGICAL LEXIT,LCANCEL,LCONT,LASK
         LOGICAL LDIVZERO
-        LOGICAL IFCHAN(NXMAX),IFSCAN(NYMAX)
-        LOGICAL LFIT(NXYMAX)
+        LOGICAL, SAVE :: IFCHAN(NXMAX),IFSCAN(NYMAX)
+        LOGICAL, SAVE :: LFIT(NXYMAX)
         LOGICAL LOK
         LOGICAL LOOP
         LOGICAL LSCANOK,LCHANOK

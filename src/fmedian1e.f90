@@ -44,7 +44,7 @@
         INTEGER NN
         INTEGER I,K
         INTEGER NSEED
-        REAL X_(NXYMAX)
+        REAL, SAVE :: X_(NXYMAX)
         REAL FMEDIAN_(NMAXSIMUL)
         REAL XDUM
         REAL RANDOMNUMBER,R1,R2

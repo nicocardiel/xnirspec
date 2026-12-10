@@ -50,8 +50,8 @@
         REAL S0_,S1_,T0_,T1_                               !arcos de polinomios
         REAL N0,N1,M0,M1
         REAL DIST,DISTMIN
-        REAL XP(NXYMAX),YP(NXYMAX)
-        REAL XF(NXYMAX),YF(NXYMAX)
+        REAL, SAVE :: XP(NXYMAX),YP(NXYMAX)
+        REAL, SAVE :: XF(NXYMAX),YF(NXYMAX)
         REAL XDMIN,YDMIN
         REAL XMIN,XMAX,YMIN,YMAX
         REAL XMIN1,XMAX1,YMIN1,YMAX1

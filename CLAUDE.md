@@ -51,6 +51,13 @@ sudo make install
 - Builds are routinely checked against gfortran warnings (`-Wall`,
   `-Wsurprising`, `-Wcharacter-truncation`); many commits exist only to
   silence such warnings, so new code should compile warning-free.
+  Local arrays sized by `NXMAX`, `NYMAX` or `NXYMAX` must be declared with
+  the `SAVE` attribute (`REAL, SAVE :: XP(NXYMAX)`): otherwise, when a
+  configuration makes them larger than 65536 bytes (e.g. NXYMAX > 16384 for
+  REAL arrays), gfortran moves them to static storage and warns
+  (`-Wsurprising`, `-fmax-stack-var-size`). These warnings do not appear
+  with the default dimensions, so check new code also with a large
+  configuration (e.g. `NXMAX=NYMAX=NXYMAX=35000`).
 
 ## Tests
 

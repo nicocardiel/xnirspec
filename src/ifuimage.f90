@@ -37,7 +37,7 @@
 !
         INCLUDE 'dimensions.inc'
 !
-        REAL SY(NYMAX)
+        REAL, SAVE :: SY(NYMAX)
 !------------------------------------------------------------------------------
 ! mean of the columns J1 to J2 for each row of the buffer
         CALL YCUT(NBUFF,J1,J2,SY)

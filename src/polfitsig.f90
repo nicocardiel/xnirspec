@@ -18,9 +18,9 @@
 !
         INTEGER I
         INTEGER NFIT,K
-        REAL XFIT(NXYMAX),YFIT(NXYMAX)
+        REAL, SAVE :: XFIT(NXYMAX),YFIT(NXYMAX)
         REAL CHISQR,RMS,YDUM
-        LOGICAL LFIT1(NXYMAX)
+        LOGICAL, SAVE :: LFIT1(NXYMAX)
         LOGICAL LEXIT
 !------------------------------------------------------------------------------
 ! primero ajustamos con todos los puntos

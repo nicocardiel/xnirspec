@@ -24,12 +24,12 @@
         REAL COEFF_SIMU(20,NSIMULMAX)
         REAL VARCOEFF(20)
         REAL CHISQR,SR2
-        REAL XP(NXYMAX),YP(NXYMAX)
+        REAL, SAVE :: XP(NXYMAX),YP(NXYMAX)
         REAL COVAR(20,20)
         REAL XMIN,XMAX
         LOGICAL IFCOEFF(20)
         LOGICAL LEXAMINE
-        LOGICAL LUSED(NXYMAX)
+        LOGICAL, SAVE :: LUSED(NXYMAX)
 !------------------------------------------------------------------------------
         LEXAMINE=.TRUE.
         DO WHILE(LEXAMINE)

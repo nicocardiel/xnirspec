@@ -124,7 +124,7 @@
         INTEGER NEW_HDU,HDUTYPE
         INTEGER NHDU,IEXT,IEXTDEF,NDIMHDU
         CHARACTER*10 CDEF
-        INTEGER JROW(NXYMAX)
+        INTEGER, SAVE :: JROW(NXYMAX)
         INTEGER I,J,K,L
         INTEGER FIRSTPIX
         INTEGER BITPIX
@@ -140,7 +140,7 @@
         INTEGER NACROSS          !cube pixels across the slices (NC1 or NC2)
         INTEGER IAXISWAVE                    !axis with wavelength calibration
         INTEGER NANYNULLS
-        REAL FROW(NXYMAX)
+        REAL, SAVE :: FROW(NXYMAX)
         CHARACTER*20 EXTNAME
         CHARACTER*20 CINSTRUME                    !INSTRUME of the HDU (cubes)
         CHARACTER*2 CDEFOPT       !default answer to the cube questions
@@ -154,7 +154,7 @@
         LOGICAL ZIMAGE
 !delete LOGICAL LNULL_(NXYMAX,NXYMAX)
         LOGICAL LOGFILE,LANYNULL
-        LOGICAL LROW(NXYMAX)
+        LOGICAL, SAVE :: LROW(NXYMAX)
         LOGICAL L_PHOTFLAM(NMAXBUFF),L_PHOTZPT(NMAXBUFF)
         LOGICAL L_EXPTIME(NMAXBUFF)
         LOGICAL LERROR

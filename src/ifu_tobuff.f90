@@ -82,7 +82,7 @@
         LOGICAL LERR
         REAL X0,Y0
         CHARACTER*20 CPIX
-        REAL SY(NYMAX)
+        REAL, SAVE :: SY(NYMAX)
         REAL, ALLOCATABLE :: FIFU(:,:),FIFUE(:,:)
         CHARACTER*120 CLABEL
         CHARACTER*255 CNAME

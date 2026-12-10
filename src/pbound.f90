@@ -15,7 +15,7 @@
         INTEGER NDEGBL00,NDEGBA00
         INTEGER NLINBL,NLINBA                  !number of arc lines in boundary
 !delete REAL COEFFBL(20,NXYMAX),COEFFBA(20,NXYMAX)      !pol. coef. in boundary
-        REAL XP(NXYMAX),YP(NXYMAX)
+        REAL, SAVE :: XP(NXYMAX),YP(NXYMAX)
         REAL XMIN,XMAX,YMIN,YMAX
         REAL X0,Y0
         REAL XMINBL(NXYMAX),XMAXBL(NXYMAX)

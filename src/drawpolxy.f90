@@ -11,7 +11,7 @@
         REAL FPOLY
 !
         INTEGER I,K
-        REAL XP(NXYMAX),YP(NXYMAX)
+        REAL, SAVE :: XP(NXYMAX),YP(NXYMAX)
         REAL COEFF(20),CHISQR
         REAL YMIN,YMAX
 !------------------------------------------------------------------------------

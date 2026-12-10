@@ -7,6 +7,9 @@ The git history has the details of every change.
 
 - The title of the IFU image gives the buffer of the RSS image it comes
   from, e.g. `IFU X=[2009,2019] of #1` (`of err #N` for an error buffer).
+- No compiler warnings (`-Wsurprising`) when the maximum image dimensions
+  are configured above 16384: the large local arrays are declared with the
+  `SAVE` attribute.
 
 ## 7.0 (2026-12-08)
 
