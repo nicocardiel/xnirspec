@@ -51,7 +51,8 @@
 ! CHBAR, smaller than that of the axes of the image (0.8).
 !
 ! The title gives the columns and the buffer of the RSS image, e.g.
-! 'IFU X=[2009,2019] of #1' ('of err #N' for an error buffer).
+! 'IFU X=[2009,2019] of #1' ('of err #N' for an error buffer), with the
+! buffer written in colour index NBUFF (the colour of its 1D cut).
 !------------------------------------------------------------------------------
         SUBROUTINE PLOTIFU(NBUFF,J1,J2)
         IMPLICIT NONE
@@ -92,6 +93,9 @@
         REAL OLD_CH
         REAL, ALLOCATABLE :: FIFU(:,:)
         CHARACTER*50 GLABEL
+        CHARACTER*10 GBUFF
+        INTEGER LB
+        REAL XLTIT,YLTIT,XTIT1
 ! global variables (COMMONs)
         REAL BG,FG
         INTEGER NCUBE(3,NMAXBUFF),NOVERCUBE(NMAXBUFF)
@@ -162,16 +166,27 @@
           CALL PGBOX('BCTSN',0.0,0,'BCTSNV',0.0,0)
         END IF
 ! title: columns and buffer of the RSS image (as in the label of the
-! image stored by IFU_TOBUFF)
+! image stored by IFU_TOBUFF), centred; the buffer (GBUFF) is written in
+! colour index NBUFF, as its 1D cut (PCUTPLOT) and its legend in SUBPLOT.
+! Lengths in fractions of the viewport width (PGLEN units 5, as the
+! position in PGMTXT): the whole title spans [XTIT1,XTIT1+XLTIT], with the
+! columns left-justified at XTIT1 and the buffer right-justified at its
+! end (no need to measure the blank between them)
+        WRITE(GLABEL,'(A,I0,A,I0,A)') 'IFU X=[',MIN(J1,J2),',', &
+         MAX(J1,J2),'] of'
         IF(NBUFF.LE.NMAXBUFF/2)THEN
-          WRITE(GLABEL,'(A,I0,A,I0,A,I0)') 'IFU X=[',MIN(J1,J2),',', &
-           MAX(J1,J2),'] of #',NBUFF
+          WRITE(GBUFF,'(A,I0)') '#',NBUFF
         ELSE
-          WRITE(GLABEL,'(A,I0,A,I0,A,I0)') 'IFU X=[',MIN(J1,J2),',', &
-           MAX(J1,J2),'] of err #',NBUFF-NMAXBUFF/2
+          WRITE(GBUFF,'(A,I0)') 'err #',NBUFF-NMAXBUFF/2
         END IF
         L=LEN_TRIM(GLABEL)
-        CALL PGMTXT('T',1.0,0.5,0.5,GLABEL(1:L))
+        LB=LEN_TRIM(GBUFF)
+        CALL PGLEN(5,GLABEL(1:L)//' '//GBUFF(1:LB),XLTIT,YLTIT)
+        XTIT1=0.5-0.5*XLTIT
+        CALL PGMTXT('T',1.0,XTIT1,0.0,GLABEL(1:L))
+        CALL PGSCI(NBUFF)
+        CALL PGMTXT('T',1.0,XTIT1+XLTIT,1.0,GBUFF(1:LB))
+        CALL PGSCI(1)
 ! colour bar next to the right edge of the image (actual viewport after
 ! RPGWNAD): RAMP(1,K) goes from BG (K=1) to FG (K=NRAMP), and TRBAR maps the
 ! cell (1,K) to X in [0,1] and Y centred at RAMP(1,K), so that the Y axis
