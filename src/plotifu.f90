@@ -49,6 +49,9 @@
 !
 ! The numeric labels of the colour bar are drawn with character height
 ! CHBAR, smaller than that of the axes of the image (0.8).
+!
+! The title gives the columns and the buffer of the RSS image, e.g.
+! 'IFU X=[2009,2019] of #1' ('of err #N' for an error buffer).
 !------------------------------------------------------------------------------
         SUBROUTINE PLOTIFU(NBUFF,J1,J2)
         IMPLICIT NONE
@@ -158,9 +161,17 @@
         ELSE
           CALL PGBOX('BCTSN',0.0,0,'BCTSNV',0.0,0)
         END IF
-        WRITE(GLABEL,'(A1,I5,A1,I5,A1)') '[',MIN(J1,J2),',',MAX(J1,J2),']'
-        CALL RMBLANK(GLABEL,GLABEL,L)
-        CALL PGMTXT('T',1.0,0.5,0.5,'IFU X='//GLABEL(1:L))
+! title: columns and buffer of the RSS image (as in the label of the
+! image stored by IFU_TOBUFF)
+        IF(NBUFF.LE.NMAXBUFF/2)THEN
+          WRITE(GLABEL,'(A,I0,A,I0,A,I0)') 'IFU X=[',MIN(J1,J2),',', &
+           MAX(J1,J2),'] of #',NBUFF
+        ELSE
+          WRITE(GLABEL,'(A,I0,A,I0,A,I0)') 'IFU X=[',MIN(J1,J2),',', &
+           MAX(J1,J2),'] of err #',NBUFF-NMAXBUFF/2
+        END IF
+        L=LEN_TRIM(GLABEL)
+        CALL PGMTXT('T',1.0,0.5,0.5,GLABEL(1:L))
 ! colour bar next to the right edge of the image (actual viewport after
 ! RPGWNAD): RAMP(1,K) goes from BG (K=1) to FG (K=NRAMP), and TRBAR maps the
 ! cell (1,K) to X in [0,1] and Y centred at RAMP(1,K), so that the Y axis

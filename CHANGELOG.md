@@ -5,6 +5,9 @@ The git history has the details of every change.
 
 ## Unreleased
 
+- The title of the IFU image gives the buffer of the RSS image it comes
+  from, e.g. `IFU X=[2009,2019] of #1` (`of err #N` for an error buffer).
+
 ## 7.0 (2026-12-08)
 
 - IFU reconstruction of FRIDA RSS images: 2D images with `INSTRUME='FRIDA'`
