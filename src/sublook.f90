@@ -23,6 +23,8 @@
         REAL XV1,XV2,YV1,YV2                          !viewport (NDC)
         INTEGER NPALETTE              !current color palette (see PALETTE)
         CHARACTER*255 INFILE(NMAXBUFF)
+        CHARACTER*258 CTITLE         !title (file name), truncated if needed
+        INTEGER LTITLE
         LOGICAL LDS9REG(NMAXBUFF)
         LOGICAL LASCREG(NMAXBUFF)
         REAL CRPIX1(NMAXBUFF),CRVAL1(NMAXBUFF),CDELT1(NMAXBUFF)
@@ -112,15 +114,20 @@
 ! wavelength scale there is no room above the image, and the title is
 ! written inside it (upper-left corner). The title is also written when the
 ! image is redrawn (LOVER=.TRUE.), since the strip above the image has been
-! erased (or the image has been drawn over the title)
+! erased (or the image has been drawn over the title). A title that does
+! not fit within the width of the image (inside: between 0.02 and 0.98 of
+! the width) is truncated on the left (TRUNCLEFT_PG), so that the end of
+! the file name is visible
           CALL PGQCH(OLD_CH)
           CALL PGSCH(0.8)
           CALL PGSCI(5)
           IF(LWAVECAL(NCBUFF).OR.LTOPNUM)THEN
 ! (also inside the image when the slice numbers are written on top)
-            CALL PGMTXT('T',-1.5,0.02,0.0,INFILE(NCBUFF))
+            CALL TRUNCLEFT_PG(INFILE(NCBUFF),0.96,CTITLE,LTITLE)
+            CALL PGMTXT('T',-1.5,0.02,0.0,CTITLE(1:LTITLE))
           ELSE
-            CALL PGMTXT('T',1.0,0.5,0.5,INFILE(NCBUFF))
+            CALL TRUNCLEFT_PG(INFILE(NCBUFF),1.0,CTITLE,LTITLE)
+            CALL PGMTXT('T',1.0,0.5,0.5,CTITLE(1:LTITLE))
           END IF
           CALL PGSCI(1)
           CALL PGSCH(OLD_CH)

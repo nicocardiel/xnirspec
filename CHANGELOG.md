@@ -14,6 +14,10 @@ The git history has the details of every change.
 - Cuts along X of wavelength calibrated images: the top axis of the plot
   shows the wavelength scale (as the image), and the averaged rows are
   written inside the plot instead of above it.
+- The file name written as the title of the image (above it, or inside it
+  for wavelength calibrated images) is truncated on the left, starting with
+  `...`, when it does not fit within the width of the image, so that its
+  end is visible.
 
 ## 7.0 (2026-12-08)
 

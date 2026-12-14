@@ -15,7 +15,8 @@
 ! IFU_AVAILABLE, propagation by SLICES_COPY/CLEAR/SHIFT/FLIP, PLOTIFU with
 ! MEGARA_PLOT, IFUCURSOR), and the update of the IFU image or 1D cut
 ! after a change of buffer (CUT_NEWBUFF), and the wavelength scale of the
-! cuts along X of wavelength calibrated buffers (pwvscale.inc, SUBPLOT).
+! cuts along X of wavelength calibrated buffers (pwvscale.inc, SUBPLOT),
+! and the truncation on the left of the title of the image (TRUNCLEFT_PG).
 !
 ! Test cube: CUBE(J,I,K) = 100*I + J + 1000*K, with NC1 x NC2 x NC3 =
 ! 4 x 3 x 5. RSS images are built in the buffers as SLEEFITS does:
@@ -123,6 +124,10 @@
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
         REAL CRPIX1(NMAXBUFF),CRVAL1(NMAXBUFF),CDELT1(NMAXBUFF)
         LOGICAL LWAVECAL(NMAXBUFF)
+        CHARACTER*255 CLONG
+        CHARACTER*258 CTR
+        INTEGER LTR,LLONG
+        REAL XLTR,YLTR
         COMMON/BLKWAVECAL1/CRPIX1,CRVAL1,CDELT1
         COMMON/BLKWAVECAL2/LWAVECAL
 !------------------------------------------------------------------------------
@@ -443,6 +448,34 @@
         LWAVECAL(1)=.FALSE.
         CRPIX1(1)=0.0
         CRVAL1(1)=0.0
+! TRUNCLEFT_PG: a text that does not fit in a fraction of the width of the
+! viewport keeps its end, preceded by '...', and is as long as possible
+        CALL PGSVP(0.44,0.965,0.05,0.707)
+        CALL PGSCH(0.8)
+        CALL TRUNCLEFT_PG('short.fits',0.96,CTR,LTR)
+        CALL CHECK_STR('TRUNCLEFT_PG: short text unchanged',CTR(1:LTR), &
+         'short.fits')
+        CALL TRUNCLEFT_PG(' ',0.96,CTR,LTR)
+        CALL CHECK_INT('TRUNCLEFT_PG: empty text',LTR,0)
+        CLONG='/a/very/long/path/with/many/directories/that/does/not/'// &
+         'fit/in/the/width/of/the/image/at/all/reduced_rss_object.fits'
+        LLONG=LEN_TRIM(CLONG)
+        CALL PGLEN(5,CLONG(1:LLONG),XLTR,YLTR)
+        CALL CHECK_TRUE('TRUNCLEFT_PG: long text wider than the limit', &
+         XLTR.GT.0.5)
+        CALL TRUNCLEFT_PG(CLONG,0.5,CTR,LTR)
+        CALL CHECK_STR('TRUNCLEFT_PG: truncated text starts with ...', &
+         CTR(1:3),'...')
+        CALL CHECK_STR('TRUNCLEFT_PG: end of the text kept', &
+         CTR(4:LTR),CLONG(LLONG-LTR+4:LLONG))
+        CALL PGLEN(5,CTR(1:LTR),XLTR,YLTR)
+        CALL CHECK_TRUE('TRUNCLEFT_PG: truncated text fits',XLTR.LE.0.5)
+        CALL PGLEN(5,'...'//CLONG(LLONG-LTR+3:LLONG),XLTR,YLTR)
+        CALL CHECK_TRUE('TRUNCLEFT_PG: one more character does not fit', &
+         XLTR.GT.0.5)
+        CALL TRUNCLEFT_PG(CLONG,1.E-4,CTR,LTR)
+        CALL CHECK_STR('TRUNCLEFT_PG: nothing fits, only ...',CTR(1:LTR), &
+         '...')
 !------------------------------------------------------------------------------
 ! PLOTCUTMARK: lines at the edges of the range (J1-0.5, J2+0.5), drawn
 ! only when enabled, for the current buffer and within the displayed

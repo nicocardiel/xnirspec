@@ -208,6 +208,7 @@ subzoom.f90 \
 systemfunction.f90 \
 truebeg.f90 \
 truelen.f90 \
+truncleft_pg.f90 \
 try_reduceme.f90 \
 unrectify.f90 \
 wavecal_clear.f90 \
