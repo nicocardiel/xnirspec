@@ -8,6 +8,12 @@
 !        201,202,...=linea de tipo 1,2,.. con PGBIN
 ! CH: current height para simbolos
 !
+! Wavelength scale: if the caller has requested it (LPWVREQ and NBPWVREQ in
+! pwvscale.inc, for cuts along X) and buffer NBPWVREQ is wavelength
+! calibrated, the top axis is a wavelength scale and the title CG is
+! written inside the box (SUBPLOTBOX); the calibration is stored (LPWVSHOWN,
+! CRPIXPWV, CRVALPWV, CDELTPWV) for HPLOT, and the request is cleared.
+!
         SUBROUTINE SUBPLOT(N,N1,N2,XP,YP,ERRXP,ERRYP,LX,LY,LEX,LEY,CX,CY,CG,ICOLOR,NSYMB,CH)
         IMPLICIT NONE
         INCLUDE 'plotregion.inc'                   !YTOPPLOT
@@ -25,7 +31,10 @@
 !
         INCLUDE 'dimensions.inc'
         INCLUDE 'largest.inc'
+        INCLUDE 'pwvscale.inc'
 !
+        REAL CRPIX1(NMAXBUFF),CRVAL1(NMAXBUFF),CDELT1(NMAXBUFF)
+        LOGICAL LWAVECAL(NMAXBUFF)
         INTEGER NLAST,N1LAST,N2LAST
         INTEGER ICOLORLAST,NSYMBLAST
         INTEGER NB
@@ -47,6 +56,8 @@
         COMMON/BLKPLABELS/CLABX,CLABY,CLABG
         COMMON/BLKPCOLSYMB/ICOLORLAST,NSYMBLAST
         COMMON/BLKPCH/CHLAST
+        COMMON/BLKWAVECAL1/CRPIX1,CRVAL1,CDELT1         !wavelength calibration
+        COMMON/BLKWAVECAL2/LWAVECAL
 !------------------------------------------------------------------------------
 ! comenzamos buffering
         CALL PGBBUF
@@ -97,11 +108,23 @@
           YMIN=YMIN-DY/20.
           YMAX=YMAX+DY/20.
         END IF
+! wavelength scale along the top axis, only if requested by the caller for
+! this plot (see pwvscale.inc)
+        LPWVSHOWN=.FALSE.
+        IF(LPWVREQ)THEN
+          IF((NBPWVREQ.GE.1).AND.(NBPWVREQ.LE.NMAXBUFF))THEN
+            IF(LWAVECAL(NBPWVREQ).AND.(CDELT1(NBPWVREQ).NE.0.0))THEN
+              LPWVSHOWN=.TRUE.
+              CRPIXPWV=CRPIX1(NBPWVREQ)
+              CRVALPWV=CRVAL1(NBPWVREQ)
+              CDELTPWV=CDELT1(NBPWVREQ)
+            END IF
+          END IF
+          LPWVREQ=.FALSE.
+        END IF
 ! dibujamos caja
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
-        CALL PGBOX('BCTSN',0.0,0,'BCTSN',0.0,0)
-        CALL PGLABEL(CX,CY,' ')
-        CALL PGMTXT('T',1.0,0.5,0.5,CG)
+        CALL SUBPLOTBOX(CX,CY,CG)
         DO NB=1,NMAXBUFF/2
           CALL PGSCI(NB)
           WRITE(CBUFF,'(A1,I1)') '#',NB

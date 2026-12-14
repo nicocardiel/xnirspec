@@ -11,6 +11,9 @@ The git history has the details of every change.
 - No compiler warnings (`-Wsurprising`) when the maximum image dimensions
   are configured above 16384: the large local arrays are declared with the
   `SAVE` attribute.
+- Cuts along X of wavelength calibrated images: the top axis of the plot
+  shows the wavelength scale (as the image), and the averaged rows are
+  written inside the plot instead of above it.
 
 ## 7.0 (2026-12-08)
 

@@ -38,7 +38,10 @@
 ! recorded as the content of the upper-left plot area in the COMMON block
 ! BLKCUT (LCUTSHOWN; ICUTAXIS: 1 for a cut along X, 2 along Y; ICUTBUFF;
 ! ICUT1, ICUT2: averaged rows or columns), which is cleared by IFU_HIDE
-! when something else is drawn there.
+! when something else is drawn there. For a cut along X of a wavelength
+! calibrated buffer, the top axis of the plot is the wavelength scale of the
+! current buffer, and the title (rows) is written inside the box (requested
+! to SUBPLOT through pwvscale.inc).
 !------------------------------------------------------------------------------
         SUBROUTINE PCUTPLOT(CAXIS,I1,I2,XP,YP)
         USE Dynamic_Arrays_XYPB
@@ -47,6 +50,7 @@
 !
         INCLUDE 'dimensions.inc'
         INCLUDE 'largest.inc'
+        INCLUDE 'pwvscale.inc'
 ! subroutine parameters
         CHARACTER*1 CAXIS
         INTEGER I1,I2
@@ -143,6 +147,10 @@
         WRITE(GLABEL,'(A1,I5,A1,I5,A1)') '[',I1,',',I2,']'
         CALL RMBLANK(GLABEL,GLABEL,L)
         IF(CAXIS.EQ.'X')THEN
+! wavelength scale of the current buffer along the top axis, if it is
+! wavelength calibrated (see pwvscale.inc)
+          LPWVREQ=.TRUE.
+          NBPWVREQ=NCBUFF
           CALL SUBPLOT(NAXIS(1,NCBUFF),NC1,NC2,XP,YP,XP_ERR,YP_ERR, &
            LAUTO,LAUTO,.FALSE.,.FALSE.,'x axis','signal',GLABEL(1:L),NCBUFF,201,1.0)
         ELSE

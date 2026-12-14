@@ -14,7 +14,8 @@
 ! and the IFU reconstruction of MEGARA LCB RSS images (COMMON BLKMEGARA:
 ! IFU_AVAILABLE, propagation by SLICES_COPY/CLEAR/SHIFT/FLIP, PLOTIFU with
 ! MEGARA_PLOT, IFUCURSOR), and the update of the IFU image or 1D cut
-! after a change of buffer (CUT_NEWBUFF).
+! after a change of buffer (CUT_NEWBUFF), and the wavelength scale of the
+! cuts along X of wavelength calibrated buffers (pwvscale.inc, SUBPLOT).
 !
 ! Test cube: CUBE(J,I,K) = 100*I + J + 1000*K, with NC1 x NC2 x NC3 =
 ! 4 x 3 x 5. RSS images are built in the buffers as SLEEFITS does:
@@ -47,6 +48,7 @@
         INCLUDE 'largest.inc'
         INCLUDE 'megara.inc'
         INCLUDE 'frida.inc'
+        INCLUDE 'pwvscale.inc'
 !
         INTEGER NC1,NC2,NC3
         PARAMETER (NC1=4,NC2=3,NC3=5)
@@ -119,6 +121,10 @@
         COMMON/BLKSLICES/NSLICEPIX,ISLICEAXIS,SLICE0
         COMMON/BLKRSSCUBE/NCUBE,NOVERCUBE,IOPTCUBE,IROTCUBE
         COMMON/BLKIFU/LIFU,LIFUSHOWN,IFUBUFF,IFUJ1,IFUJ2
+        REAL CRPIX1(NMAXBUFF),CRVAL1(NMAXBUFF),CDELT1(NMAXBUFF)
+        LOGICAL LWAVECAL(NMAXBUFF)
+        COMMON/BLKWAVECAL1/CRPIX1,CRVAL1,CDELT1
+        COMMON/BLKWAVECAL2/LWAVECAL
 !------------------------------------------------------------------------------
         CALL Initialize_Dynamic_Array_IMAGEN
         CALL Initialize_Dynamic_Array_LNULL
@@ -407,6 +413,36 @@
         CALL CHECK_TRUE('SUBPLOT: cut no longer displayed',.NOT.LCUTSHOWN)
         CALL CHECK_TRUE('CUT_CANSHIFT: no cut displayed, none', &
          (.NOT.CUT_CANSHIFT(-1)).AND.(.NOT.CUT_CANSHIFT(1)))
+! wavelength scale of the cuts (pwvscale.inc): only for cuts along X of a
+! wavelength calibrated buffer, with its calibration; the request is
+! cleared by SUBPLOT, and any other plot has no scale
+        CALL PCUTPLOT('X',4,6,XPC,YPC)
+        CALL CHECK_TRUE('PCUTPLOT X, no calibration: no wavelength scale', &
+         .NOT.LPWVSHOWN)
+        LWAVECAL(1)=.TRUE.
+        CRPIX1(1)=2.0
+        CRVAL1(1)=6000.0
+        CDELT1(1)=0.5
+        CALL PCUTPLOT('X',4,6,XPC,YPC)
+        CALL CHECK_TRUE('PCUTPLOT X, calibrated: wavelength scale',LPWVSHOWN)
+        CALL CHECK_TRUE('PCUTPLOT X, calibrated: calibration stored', &
+         (CRPIXPWV.EQ.2.0).AND.(CRVALPWV.EQ.6000.0).AND.(CDELTPWV.EQ.0.5))
+        CALL CHECK_TRUE('PCUTPLOT X: request cleared',.NOT.LPWVREQ)
+        CALL PCUTPLOT('Y',1,NC3,XPC,YPC)
+        CALL CHECK_TRUE('PCUTPLOT Y, calibrated: no wavelength scale', &
+         .NOT.LPWVSHOWN)
+        CALL PCUTPLOT('X',4,6,XPC,YPC)
+        CALL SUBPLOT(NC3,1,NC3,XP,YP,EP,EP,.TRUE.,.TRUE.,.FALSE.,.FALSE., &
+         'x','y','test',1,201,1.0)
+        CALL CHECK_TRUE('SUBPLOT without request: no wavelength scale', &
+         .NOT.LPWVSHOWN)
+        CDELT1(1)=0.0
+        CALL PCUTPLOT('X',4,6,XPC,YPC)
+        CALL CHECK_TRUE('PCUTPLOT X, CDELT1=0: no wavelength scale', &
+         .NOT.LPWVSHOWN)
+        LWAVECAL(1)=.FALSE.
+        CRPIX1(1)=0.0
+        CRVAL1(1)=0.0
 !------------------------------------------------------------------------------
 ! PLOTCUTMARK: lines at the edges of the range (J1-0.5, J2+0.5), drawn
 ! only when enabled, for the current buffer and within the displayed

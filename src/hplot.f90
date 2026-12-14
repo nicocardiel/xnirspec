@@ -3,7 +3,8 @@
 !
 ! Redraw the 1-D cuts displayed in the upper-left plot (the last profile
 ! drawn by SUBPLOT and, if any, the cuts of the other data buffers) with
-! new plot limits.
+! new plot limits. The box, labels and title are drawn as in SUBPLOT
+! (SUBPLOTBOX), with the wavelength scale of the profile, if any.
 !
 ! Parameters
 ! ----------
@@ -203,9 +204,7 @@
         CALL RPGERASW(0.00,0.40,YLEFTSPLIT,0.76,0)
 ! dibujamos caja y datos
         CALL PGSWIN(XMIN,XMAX,YMIN,YMAX)
-        CALL PGBOX('BCTSN',0.0,0,'BCTSN',0.0,0)
-        CALL PGLABEL(CLABX,CLABY,' ')
-        CALL PGMTXT('T',1.0,0.5,0.5,CLABG)
+        CALL SUBPLOTBOX(CLABX,CLABY,CLABG)
 ! dibujamos cortes adicionales
         DO NB=1,NMAXBUFF/2
           WRITE(CBUFF,'(A1,I1)') '#',NB

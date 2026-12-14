@@ -25,6 +25,7 @@
         INCLUDE 'largest.inc'
         INCLUDE 'megara.inc'
         INCLUDE 'frida.inc'
+        INCLUDE 'pwvscale.inc'
         INCLUDE 'version.inc'
 !
         INTEGER NMAPMAX
@@ -475,6 +476,8 @@
         JUST=0
 !
         MODECUT=1 !single
+        LPWVREQ=.FALSE.          !no wavelength scale in the plot of cuts yet
+        LPWVSHOWN=.FALSE.
         LSTACK=.FALSE.
         NSTACK=0
 !
@@ -781,6 +784,8 @@
             END DO
             WRITE(CDUMMY,'(A1,I10,A1,I10,A1)') '[',NY_CUT,',',NY_CUT,']'
             CALL RMBLANK(CDUMMY,CDUMMY,L)
+            LPWVREQ=.TRUE.               !wavelength scale, see pwvscale.inc
+            NBPWVREQ=NCBUFF
             CALL SUBPLOT(NAXIS(1,NCBUFF),1,NAXIS(1,NCBUFF),XCUTX,YCUTX,XCUTX,YCUTX,.TRUE.,.TRUE.,.FALSE.,.FALSE., &
              'x axis','signal',CDUMMY(1:L),NCBUFF,201,1.0)
 ! this cut along X can be shifted with buttons 57 and 58 (see PCUTPLOT)
@@ -1271,6 +1276,8 @@
               END DO
               WRITE(CDUMMY,'(A1,I10,A1,I10,A1)') '[',NY_CUT,',',NY_CUT,']'
               CALL RMBLANK(CDUMMY,CDUMMY,L)
+              LPWVREQ=.TRUE.             !wavelength scale, see pwvscale.inc
+              NBPWVREQ=NCBUFF
               CALL SUBPLOT(NAXIS(1,NCBUFF),1,NAXIS(1,NCBUFF),XCUTX,YCUTX,XCUTX,YCUTX,.TRUE.,.TRUE.,.FALSE.,.FALSE., &
                'x axis','signal',CDUMMY(1:L),NCBUFF,201,1.0)
 ! this cut along X can be shifted with buttons 57 and 58 (see PCUTPLOT)

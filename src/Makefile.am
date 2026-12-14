@@ -29,6 +29,7 @@ button.inc \
 plotregion.inc \
 megara.inc \
 frida.inc \
+pwvscale.inc \
 button.f90 \
 buttqbr.f90 \
 buttqcf.f90 \
@@ -202,6 +203,7 @@ subimath.f90 \
 sublook.f90 \
 subplot.f90 \
 subplotbis.f90 \
+subplotbox.f90 \
 subzoom.f90 \
 systemfunction.f90 \
 truebeg.f90 \
