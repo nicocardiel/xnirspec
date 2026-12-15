@@ -33,6 +33,7 @@ tests/hplot_driver
 tests/fitsext_driver
 tests/test_ifu
 tests/pcut_driver
+tests/test_zoomhist
 tests/tmp_*.fits
 
 Makefile

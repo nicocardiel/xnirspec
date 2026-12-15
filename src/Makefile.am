@@ -223,6 +223,7 @@ xcut.f90 \
 xextract.f90 \
 ycut.f90 \
 ycuterr.f90 \
+zoomhist.f90 \
 zoomhistog.f90 \
 zscale.f90
 

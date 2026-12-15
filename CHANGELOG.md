@@ -21,6 +21,13 @@ The git history has the details of every change.
 - Buttons moved: [w]hole from 6 to 7, x[=]y from 7 to 8, [m]apping from 8
   to 20 and s[Tt]atistic from 20 to 60 (button 6 is left free). The
   keyboard shortcuts are unchanged.
+- New button 6, [u]nzoom (key u): goes back to the region of the image
+  displayed before the last [z]oom or [w]hole, and so on backwards (up to
+  100 steps). It is disabled while there is nothing to go back to. The
+  history is kept when changing to another buffer with the same
+  dimensions, and emptied when the displayed image has other dimensions.
+- unrectify (button 28) no longer has a keyboard shortcut (the key u is
+  now used by [u]nzoom).
 
 ## 7.0 (2026-12-08)
 

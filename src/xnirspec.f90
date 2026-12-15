@@ -92,6 +92,7 @@
         INTEGER JUST                                      !JUST value in PGPLOT
         INTEGER NX1,NX2,NY1,NY2             !limits of current displayed region
         INTEGER NX1_,NX2_,NY1_,NY2_
+        INTEGER NX1OLD,NX2OLD,NY1OLD,NY2OLD  !displayed region before a zoom
         INTEGER IXC,IYC                     !current mouse location (in pixels)
         INTEGER NCOLOR1,NCOLOR2,NCOLOR3,NCOLOR4,NCOLOR5,NCOLOR6  !button colors
         INTEGER MODECUT          !1, 2, 3, 4 = single, region, all, manual
@@ -572,6 +573,8 @@
 !
         CALL BUTTON(5,'[z]oom',0)
         CALL BUTTON(5,'[z]oom',3)
+        CALL BUTTON(6,'[u]nzoom',0)
+        CALL BUTTON(6,'[u]nzoom',3)
         CALL BUTTON(7,'[w]hole',0)
         CALL BUTTON(7,'[w]hole',3)
         IF(JUST.EQ.1)THEN
@@ -629,8 +632,8 @@
         CALL BUTTON(26,'s[k]y sub.',3)
         CALL BUTTON(27,'X-[e]xtract',0)
         CALL BUTTON(27,'X-[e]xtract',3)
-        CALL BUTTON(28,'[u]nrectify',0)
-        CALL BUTTON(28,'[u]nrectify',3)
+        CALL BUTTON(28,'unrectify',0)
+        CALL BUTTON(28,'unrectify',3)
         CALL BUTTON(29,'[.]special',0)
         CALL BUTTON(29,'[.]special',3)
         CALL BUTTON(30,'offsets',0)
@@ -804,6 +807,9 @@
         DO WHILE(.NOT.LEXIT)
 ! update button 51 if the number of defined buffers has changed
           CALL OVERBUTTON(.FALSE.,NCOLOR4)
+! empty the zoom history (and disable [u]nzoom) if the displayed image has
+! other dimensions (e.g. after changing to another buffer)
+          CALL ZOOMHIST('check',NX1,NX2,NY1,NY2,NAXIS(1,NCBUFF),NAXIS(2,NCBUFF),LOK)
           CALL DRAWPANELS
           CALL RPGBAND(0,0,0.,0.,XC,YC,CH)
           CALL IFBUTTON(XC,YC,NB)
@@ -830,9 +836,9 @@
           ELSE
 !.....................0000000001
 !.....................1234567890
-            CLINBUT=('ls bz w=v '// & !00
+            CLINBUT=('ls bzuw=v '// & !00
                      'qi   xyp m'// & !01
-                     '?  crkeu. '// & !02
+                     '?  crke . '// & !02
                      '   9123456'// & !03
                      '          '// & !04
                      '     o-+ t'// & !05
@@ -1621,8 +1627,17 @@
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.5)THEN
             CALL BUTTON(NB,'[z]oom',5)
+            NX1OLD=NX1
+            NX2OLD=NX2
+            NY1OLD=NY1
+            NY2OLD=NY2
             CALL SUBZOOM(NX1,NX2,NY1,NY2,LOK)
             IF(LOK)THEN
+! store the previous limits for [u]nzoom (if they have changed)
+              IF((NX1.NE.NX1OLD).OR.(NX2.NE.NX2OLD).OR.(NY1.NE.NY1OLD).OR.(NY2.NE.NY2OLD))THEN
+                CALL ZOOMHIST('push',NX1OLD,NX2OLD,NY1OLD,NY2OLD, &
+                 NAXIS(1,NCBUFF),NAXIS(2,NCBUFF),LOK)
+              END IF
               CALL SUBLOOK(.FALSE.,NCBUFF,.FALSE.)
               IF(LSTACK.AND.(NSTACK.GT.0))THEN
                 CALL PGSCI(3)
@@ -1638,6 +1653,24 @@
             CALL BUTTON(NB,'[z]oom',0)
             CALL BUTTON(NB,'[z]oom',NCOLOR2)
 !------------------------------------------------------------------------------
+          ELSEIF(NB.EQ.6)THEN
+! go back to the limits displayed before the last [z]oom or [w]hole
+            CALL BUTTON(NB,'[u]nzoom',5)
+            CALL ZOOMHIST('pop',NX1,NX2,NY1,NY2,NAXIS(1,NCBUFF),NAXIS(2,NCBUFF),LOK)
+            IF(LOK)THEN
+              CALL SUBLOOK(.FALSE.,NCBUFF,.FALSE.)
+              IF(LSTACK.AND.(NSTACK.GT.0))THEN
+                CALL PGSCI(3)
+                CALL PGPOINT(NSTACK,XSTACK,YSTACK,21)
+                CALL PGSCI(1)
+              END IF
+              IF(LPBOUND) CALL PBOUND
+              IF(LPMAPP) CALL PMAPP
+              IF(LPWAVE) CALL PWAVE(NDEGWV,CWV)
+            ELSE
+              WRITE(*,101) 'WARNING: the zoom history is empty'
+            END IF
+!------------------------------------------------------------------------------
           ELSEIF(NB.EQ.7)THEN
             CALL BUTTON(NB,'[w]hole',5)
             IF((NAXIS(1,NCBUFF).EQ.0).OR.(NAXIS(2,NCBUFF).EQ.0))THEN
@@ -1646,6 +1679,11 @@
               WRITE(*,*) NCBUFF
               WRITE(*,101) '=> This buffer has not been defined!'
             ELSE
+! store the previous limits for [u]nzoom (if they are not the whole image)
+              IF((NX1.NE.1).OR.(NX2.NE.NAXIS(1,NCBUFF)).OR. &
+               (NY1.NE.1).OR.(NY2.NE.NAXIS(2,NCBUFF)))THEN
+                CALL ZOOMHIST('push',NX1,NX2,NY1,NY2,NAXIS(1,NCBUFF),NAXIS(2,NCBUFF),LOK)
+              END IF
               NX1=1
               NX2=NAXIS(1,NCBUFF)
               NY1=1
@@ -1694,7 +1732,7 @@
               CALL BUTTON(25,'[r]ectify',NCOLOR6)
               CALL BUTTON(26,'s[k]y sub.',NCOLOR6)
               CALL BUTTON(27,'X-[e]xtract',NCOLOR6)
-              CALL BUTTON(28,'[u]nrectify',NCOLOR6)
+              CALL BUTTON(28,'unrectify',NCOLOR6)
             END IF
             CALL BUTTON(NB,'[m]apping',0)
             CALL BUTTON(NB,'[m]apping',NCOLOR5)
@@ -2447,7 +2485,7 @@
             CALL BUTTON(NB,'X-[e]xtract',NCOLOR6)
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.28)THEN
-            CALL BUTTON(NB,'[u]nrectify',5)
+            CALL BUTTON(NB,'unrectify',5)
             I1=SYMINGRID-SYMINEXTG !borde inferior del primer pixel
             I2=SYMAXGRID+SYMAXEXTG !borde superior del ultimo pixel
             J1=SXMINGRID-SXMINEXTG !borde izquierdo del primer pixel
@@ -2478,8 +2516,8 @@
               END IF
               CALL UNRECTIFY(NEWBUFF)
             END IF
-            CALL BUTTON(NB,'[u]nrectify',0)
-            CALL BUTTON(NB,'[u]nrectify',NCOLOR6)
+            CALL BUTTON(NB,'unrectify',0)
+            CALL BUTTON(NB,'unrectify',NCOLOR6)
 !------------------------------------------------------------------------------
           ELSEIF(NB.EQ.29)THEN
             CALL BUTTON(NB,'[.]special',5)
