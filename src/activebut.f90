@@ -16,11 +16,11 @@
         CALL BUTTON(4,'[b]oundary',0)
 !------------------------------------------------------------------------------
         CALL BUTTON(5,'[z]oom',NCOLOR2)
-        CALL BUTTON(6,'[w]hole',NCOLOR2)
+        CALL BUTTON(7,'[w]hole',NCOLOR2)
         IF(JUST.EQ.1)THEN
-          CALL BUTTON(7,'x[=]y',NCOLOR2)
+          CALL BUTTON(8,'x[=]y',NCOLOR2)
         ELSE
-          CALL BUTTON(7,'  x![=]y',NCOLOR2)
+          CALL BUTTON(8,'  x![=]y',NCOLOR2)
         END IF
         IF(MODECUT.EQ.1)THEN
           CALL BUTTON(15,'single',NCOLOR2)
@@ -34,11 +34,11 @@
         CALL BUTTON(16,'[x] cut',NCOLOR2)
         CALL BUTTON(17,'[y] cut',NCOLOR2)
 !------------------------------------------------------------------------------
-        CALL BUTTON(8,'[m]apping',NCOLOR5)
+        CALL BUTTON(20,'[m]apping',NCOLOR5)
 !------------------------------------------------------------------------------
         CALL BUTTON(10,'stack 0',0)
 !------------------------------------------------------------------------------
-        CALL BUTTON(20,'s[Tt]atistic',0)
+        CALL BUTTON(60,'s[Tt]atistic',0)
 !------------------------------------------------------------------------------
         CALL BUTTON(22,'postscript',0)
         CALL BUTTON(23,'RGB *.ppm',0)

@@ -18,6 +18,9 @@ The git history has the details of every change.
   for wavelength calibrated images) is truncated on the left, starting with
   `...`, when it does not fit within the width of the image, so that its
   end is visible.
+- Buttons moved: [w]hole from 6 to 7, x[=]y from 7 to 8, [m]apping from 8
+  to 20 and s[Tt]atistic from 20 to 60 (button 6 is left free). The
+  keyboard shortcuts are unchanged.
 
 ## 7.0 (2026-12-08)
 

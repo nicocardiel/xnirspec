@@ -572,14 +572,14 @@
 !
         CALL BUTTON(5,'[z]oom',0)
         CALL BUTTON(5,'[z]oom',3)
-        CALL BUTTON(6,'[w]hole',0)
-        CALL BUTTON(6,'[w]hole',3)
+        CALL BUTTON(7,'[w]hole',0)
+        CALL BUTTON(7,'[w]hole',3)
         IF(JUST.EQ.1)THEN
-          CALL BUTTON(7,'x[=]y',0)
-          CALL BUTTON(7,'x[=]y',3)
+          CALL BUTTON(8,'x[=]y',0)
+          CALL BUTTON(8,'x[=]y',3)
         ELSE
-          CALL BUTTON(7,'  x![=]y',0)
-          CALL BUTTON(7,'  x![=]y',3)
+          CALL BUTTON(8,'  x![=]y',0)
+          CALL BUTTON(8,'  x![=]y',3)
         END IF
         IF(MODECUT.EQ.1)THEN
           CALL BUTTON(15,'single',0)
@@ -601,10 +601,10 @@
 !
         CALL BUTTON(14,'find lines',0)
         CALL BUTTON(14,'find lines',3)
-        CALL BUTTON(8,'[m]apping',0)
-        CALL BUTTON(8,'[m]apping',3)
-        CALL BUTTON(8,'[m]apping',0)
-        CALL BUTTON(8,'[m]apping',3)
+        CALL BUTTON(20,'[m]apping',0)
+        CALL BUTTON(20,'[m]apping',3)
+        CALL BUTTON(20,'[m]apping',0)
+        CALL BUTTON(20,'[m]apping',3)
         CALL BUTTON(9,'wa[v]el.cal.',0)
         CALL BUTTON(9,'wa[v]el.cal.',3)
         CALL BUTTON(18,'[p]lot mapp.',0)
@@ -617,8 +617,8 @@
           CALL BUTTON(10,'stack 0',3)
         END IF
 !
-        CALL BUTTON(20,'s[Tt]atistic',0)
-        CALL BUTTON(20,'s[Tt]atistic',3)
+        CALL BUTTON(60,'s[Tt]atistic',0)
+        CALL BUTTON(60,'s[Tt]atistic',3)
 !
         CALL BUTTON(24,'[Cc]entroid',0)
         CALL BUTTON(24,'[Cc]entroid',3)
@@ -826,16 +826,16 @@
           ELSEIF(CH.EQ.'C')THEN !centering
             NBLOCAL=24
           ELSEIF(CH.EQ.'T')THEN !estadistica con el ultimo taman~o de caja
-            NBLOCAL=20
+            NBLOCAL=60
           ELSE
 !.....................0000000001
 !.....................1234567890
-            CLINBUT=('ls bzw=mv '// & !00
-                     'qi   xyp t'// & !01
+            CLINBUT=('ls bz w=v '// & !00
+                     'qi   xyp m'// & !01
                      '?  crkeu. '// & !02
                      '   9123456'// & !03
                      '          '// & !04
-                     '     o-+  '// & !05
+                     '     o-+ t'// & !05
                      '          '// & !06
                      '          '// & !07
                      '          '// & !08
@@ -1638,7 +1638,7 @@
             CALL BUTTON(NB,'[z]oom',0)
             CALL BUTTON(NB,'[z]oom',NCOLOR2)
 !------------------------------------------------------------------------------
-          ELSEIF(NB.EQ.6)THEN
+          ELSEIF(NB.EQ.7)THEN
             CALL BUTTON(NB,'[w]hole',5)
             IF((NAXIS(1,NCBUFF).EQ.0).OR.(NAXIS(2,NCBUFF).EQ.0))THEN
               WRITE(*,101) '***ERROR***'
@@ -1665,7 +1665,7 @@
             CALL BUTTON(NB,'[w]hole',0)
             CALL BUTTON(NB,'[w]hole',NCOLOR2)
 !------------------------------------------------------------------------------
-          ELSEIF(NB.EQ.7)THEN
+          ELSEIF(NB.EQ.8)THEN
             IF(JUST.EQ.1)THEN
               JUST=0
               CALL BUTTON(NB,'  x![=]y',0)
@@ -1685,7 +1685,7 @@
             IF(LPMAPP) CALL PMAPP
             IF(LPWAVE) CALL PWAVE(NDEGWV,CWV)
 !------------------------------------------------------------------------------
-          ELSEIF(NB.EQ.8)THEN
+          ELSEIF(NB.EQ.20)THEN
             CALL BUTTON(NB,'[m]apping',5)
             CALL MAPPING(LBOUNDARY,LMAPPING)
             IF(LMAPPING)THEN
@@ -2068,7 +2068,7 @@
               LPWAVE=.TRUE.
             END IF
 !------------------------------------------------------------------------------
-          ELSEIF(NB.EQ.20)THEN
+          ELSEIF(NB.EQ.60)THEN
             CALL BUTTON(NB,'s[Tt]atistic',5)
             IF(CH.NE.'T')THEN
               WRITE(CDUMMY,*) NBOX
