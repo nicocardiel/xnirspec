@@ -34,6 +34,7 @@ tests/fitsext_driver
 tests/test_ifu
 tests/pcut_driver
 tests/test_zoomhist
+tests/read2i_driver
 tests/tmp_*.fits
 
 Makefile

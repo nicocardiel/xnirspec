@@ -28,6 +28,12 @@ The git history has the details of every change.
   dimensions, and emptied when the displayed image has other dimensions.
 - unrectify (button 28) no longer has a keyboard shortcut (the key u is
   now used by [u]nzoom).
+- Questions that ask for two integers (e.g. the channel and scan regions
+  of s[Tt]atistic): the answer must contain exactly two integers,
+  separated by blanks and/or a comma; otherwise the question is asked
+  again. A single number used to end the program with a runtime error,
+  and answers such as ",5" (first value left unchanged), "5 7 9" or
+  "2*7" (read as 7,7) were accepted.
 
 ## 7.0 (2026-12-08)
 
