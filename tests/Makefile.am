@@ -14,7 +14,7 @@ check_PROGRAMS = test_fpoly test_stats test_sort test_linalg test_spline \
                  test_writecutfits test_gauss2dfit readc_file_driver \
                  fitsio_interactive_driver subimath_driver pcutgauss_driver \
                  psavecut_driver hplot_driver fitsext_driver test_ifu \
-                 pcut_driver test_zoomhist read2i_driver
+                 pcut_driver test_zoomhist read2i_driver statistic_driver
 
 LDADD = libtestutils.a $(top_builddir)/src/libxnirspec.a
 
@@ -44,6 +44,7 @@ hplot_driver_SOURCES = hplot_driver.f90
 pcut_driver_SOURCES = pcut_driver.f90
 readc_file_driver_SOURCES = readc_file_driver.f90
 read2i_driver_SOURCES = read2i_driver.f90
+statistic_driver_SOURCES = statistic_driver.f90
 
 TESTS = test_fpoly test_stats test_sort test_linalg test_spline \
         test_strings test_fitsio test_overbutton test_cutgaussfit \
@@ -51,7 +52,7 @@ TESTS = test_fpoly test_stats test_sort test_linalg test_spline \
         test_readc_file.sh \
         test_fitsio_interactive.sh test_fitsext.sh test_cmdline.sh \
         test_subimath.sh test_pcutgauss.sh test_psavecut.sh test_hplot.sh \
-        test_pcut.sh test_read2i.sh
+        test_pcut.sh test_read2i.sh test_statistic.sh
 
 TEST_EXTENSIONS = .sh
 SH_LOG_COMPILER = $(SHELL)
@@ -59,7 +60,7 @@ SH_LOG_COMPILER = $(SHELL)
 EXTRA_DIST = test_readc_file.sh test_fitsio_interactive.sh test_fitsext.sh \
              test_cmdline.sh \
              test_subimath.sh test_pcutgauss.sh test_psavecut.sh \
-             test_hplot.sh test_pcut.sh test_read2i.sh
+             test_hplot.sh test_pcut.sh test_read2i.sh test_statistic.sh
 
 # The tests use the module TEST_UTILS (test_utils.mod), which must be
 # compiled first (Automake does not track Fortran module dependencies)

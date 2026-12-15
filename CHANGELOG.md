@@ -34,6 +34,12 @@ The git history has the details of every change.
   again. A single number used to end the program with a runtime error,
   and answers such as ",5" (first value left unchanged), "5 7 9" or
   "2*7" (read as 7,7) were accepted.
+- Statistics of a region (s[Tt]atistic and others): the minimum or
+  maximum located at the first pixel of the region was reported at
+  (1,1); regions with fewer than 20 pixels ended the program with a
+  segmentation fault; and when a single pixel was selected (mask or BG-FG
+  range), its value was taken from the first pixel of the region and
+  nothing was printed (now its value and position are shown).
 
 ## 7.0 (2026-12-08)
 

@@ -203,15 +203,20 @@
           WRITE(*,100) ' (press <CR>...)'
           READ(*,*)
         ELSEIF(NPIX.EQ.1)THEN
-          IF(NBUFF.EQ.0)THEN
-            FMEAN=IMAGEN_(NX1,NY1)
-          ELSE
-            FMEAN=IMAGEN(NX1,NY1,NBUFF)
-          END IF
+! the selected pixel is not necessarily (NX1,NY1) when the mask or the
+! BG-FG range are used
+          FMEAN=PIXEL(1)
           FSIGMA=0.
           FMEDIAN=FMEAN
           FMIN=FMEAN
           FMAX=FMEAN
+          IF(LSHOW)THEN
+            WRITE(*,*)
+            WRITE(*,100) '=> Number of pixels..........: '
+            WRITE(*,*) NPIX
+            WRITE(*,100) '=> Value, at (X,Y)...........: '
+            WRITE(*,*) FMEAN,JPIXEL(1),IPIXEL(1)
+          END IF
         ELSE
           IF(NBUFF.EQ.0)THEN
             FMEAN=FMEAN0(NPIX,PIXEL,FSIGMA)
@@ -224,10 +229,10 @@
           END IF
           FMIN=PIXEL(1)
           FMAX=FMIN
-          JFMIN=1
-          IFMIN=1
-          JFMAX=1
-          IFMAX=1
+          JFMIN=JPIXEL(1)
+          IFMIN=IPIXEL(1)
+          JFMAX=JPIXEL(1)
+          IFMAX=IPIXEL(1)
           DO K=2,NPIX
             IF(PIXEL(K).LT.FMIN)THEN
               FMIN=PIXEL(K)
@@ -258,13 +263,15 @@
           IF(LMEDIAN)THEN
             FMEDIAN=FMEDIAN1(NPIX,PIXEL)
             IF(LSHOW)THEN
-              Q0250=PIXEL(INT(REAL(NPIX)*0.0250+0.5))
-              Q1587=PIXEL(INT(REAL(NPIX)*0.1587+0.5))
-              Q2500=PIXEL(INT(REAL(NPIX)*0.2500+0.5))
-              Q5000=PIXEL(INT(REAL(NPIX)*0.5000+0.5))
-              Q7500=PIXEL(INT(REAL(NPIX)*0.7500+0.5))
-              Q8413=PIXEL(INT(REAL(NPIX)*0.8413+0.5))
-              Q9750=PIXEL(INT(REAL(NPIX)*0.9750+0.5))
+! (PIXEL has been sorted by FMEDIAN1; the indices are kept within [1,NPIX],
+! since INT(NPIX*0.0250+0.5)=0 for NPIX<20)
+              Q0250=PIXEL(MAX(1,MIN(NPIX,INT(REAL(NPIX)*0.0250+0.5))))
+              Q1587=PIXEL(MAX(1,MIN(NPIX,INT(REAL(NPIX)*0.1587+0.5))))
+              Q2500=PIXEL(MAX(1,MIN(NPIX,INT(REAL(NPIX)*0.2500+0.5))))
+              Q5000=PIXEL(MAX(1,MIN(NPIX,INT(REAL(NPIX)*0.5000+0.5))))
+              Q7500=PIXEL(MAX(1,MIN(NPIX,INT(REAL(NPIX)*0.7500+0.5))))
+              Q8413=PIXEL(MAX(1,MIN(NPIX,INT(REAL(NPIX)*0.8413+0.5))))
+              Q9750=PIXEL(MAX(1,MIN(NPIX,INT(REAL(NPIX)*0.9750+0.5))))
               FSIGMA_ROBUST=0.7413*(Q7500-Q2500)
               WRITE(*,100) '=> StDev (robust)............: '
               WRITE(*,*) FSIGMA_ROBUST
